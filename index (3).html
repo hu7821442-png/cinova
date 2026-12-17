@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#10131d">
+<title>CINOVA</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#090b12;color:#fff;font-family:Arial,sans-serif;padding-bottom:70px}
+button{cursor:pointer;border:0;font:inherit}
+header{height:65px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:#10131d;position:sticky;top:0;z-index:10}
+.logo{font-size:26px;font-weight:900;letter-spacing:4px}.logo span{color:#a78bfa}
+.btn{padding:11px 17px;border-radius:6px;font-weight:bold}
+.primary{background:#a78bfa;color:#111}.secondary{background:#252a39;color:#fff}
+.hero{padding:90px 7% 50px;min-height:370px;background:linear-gradient(0deg,#090b12,#090b1266),linear-gradient(135deg,#4c1d95,#172554)}
+.hero h1{font-size:clamp(36px,8vw,55px);margin-bottom:15px}
+.hero p{color:#c1c4d0;max-width:480px;line-height:1.7}
+.hero-buttons{display:flex;gap:12px;margin-top:25px;flex-wrap:wrap}
+.section{padding:30px 5%}h2{font-size:23px;margin-bottom:20px}
+.movies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.movie{background:#171b27;border-radius:10px;overflow:hidden;cursor:pointer;color:#fff;text-align:left}
+.movie img{width:100%;height:170px;object-fit:cover;display:block;background:#252a39}
+.movie div{padding:12px}.movie h3{font-size:15px}.movie p{color:#969caf;font-size:12px;margin-top:7px}
+.page{display:none;padding:30px 5%;min-height:70vh}.page.active{display:block}
+#home{padding:0}
+.card{max-width:420px;margin:15px auto;background:#171b27;padding:25px;border-radius:14px}
+input,textarea{width:100%;padding:14px;margin:8px 0;background:#252a39;border:1px solid #353b4e;border-radius:7px;color:#fff;font:inherit}
+.full{width:100%;margin-top:12px}
+.player{width:100%;max-height:520px;background:#000}
+.note{margin-top:15px;color:#b9a3ff;font-size:13px}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#10131d;border-top:1px solid #222838;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;color:#999;padding:12px 0;font-size:13px}
+.tabs button.on{color:#a78bfa;font-weight:bold}
+footer{text-align:center;padding:30px;color:#737b90}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.row .btn{padding:10px 12px;font-size:13px}.btn.on{background:#a78bfa;color:#111}
+select{width:100%;padding:14px;margin:8px 0;background:#252a39;border:1px solid #353b4e;border-radius:7px;color:#fff;font:inherit}
+.comment{background:#171b27;padding:10px;border-radius:7px;margin-top:8px;font-size:14px;overflow-wrap:anywhere}
+.over{position:fixed;inset:0;z-index:20;background:#090b12;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow:auto;text-align:center}
+.over[hidden]{display:none}.over .card{width:100%;margin-top:20px}
+.feed{max-width:480px;margin:0 auto}.post{margin-bottom:18px;background:#171b27}.post video{width:100%;height:62vh;object-fit:contain;background:#000;display:block}.post div{padding:12px}.post p{color:#969caf;font-size:13px;margin-top:6px}
+.stats{display:flex;justify-content:space-around;margin-top:18px;text-align:center}.stats b{display:block;font-size:20px}
+</style>
+</head>
+<body>
+<div class="over" id="splash"><svg viewBox="0 0 48 48" width="120" heist="120" aria-hidden="true"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><rect width="48" heist="48" rx="13" fill="url(#s)"/><path d="M33 15a13 13 0 1 0 0 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 18v12l11-6z" fill="#fff"/></svg><div class="logo" style="margin-top:18px;font-size:38px">CINO<span>VA</span></div></div>
+
+<div class="over" id="login" hidden><svg viewBox="0 0 48 48" width="72" heilt="72" aria-hidden="true"><defs><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><rect width="48" heilt="48" rx="13" fill="url(#l)"/><path d="M33 15a13 13 0 1 0 0 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 18v12l11-6z" fill="#fff"/></svg>
+<form class="card" onsubmit="submitAuth(event)">
+<h2 id="authTitle">Log in</h2>
+<input id="name" placeholder="Your name" maxlength="40" hidden>
+<input id="email" type="email" placeholder="Email" required autocomplete="email">
+<input id="password" type="password" placeholder="Password (8+ characters)" minlength="8" required>
+<label class="note" id="agreeRow" hidden><input id="agree" type="checkbox" style="width:auto"> I am 13 or older and accept the Privacy Policy and Community Rules</label>
+<button class="btn primary full" id="authBtn">Log in</button>
+<p class="note" id="authMessage"></p>
+<button type="button" class="btn secondary full" id="switchBtn" onclick="switchMode()">Create new account</button>
+<button type="button" class="btn secondary full" onclick="$('login').hidden=true">Watch without account</button>
+<button type="button" class="btn secondary full" onclick="$('login').hidden=true;showPage('policy')">Privacy Policy &amp; Rules</button>
+</form></div>
+
+<header><div class="logo" style="display:flex;align-items:center;gap:10px"><svg viewBox="0 0 48 48" width="36" heiht="36" aria-hidden="true"><defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><rect width="48" heiht="48" rx="13" fill="url(#h)"/><path d="M33 15a13 13 0 1 0 0 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 18v12l11-6z" fill="#fff"/></svg><div>CINO<span>VA</span></div></div></header>
+
+<main id="home" class="page active"><div class="feed" id="feed"></div></main>
+
+<section id="movies" class="page">
+<h2>Explore CINOVA</h2>
+<input id="search" placeholder="Search title or #hashtag..." oninput="renderList()">
+<div class="row"><button class="btn secondary" id="favFilter" onclick="toggleFav()">★ My Favorites</button></div>
+<div class="movies" id="allMovies"></div>
+</section>
+
+<section id="upload" class="page"><div class="card">
+<h2>Upload Your Video</h2>
+<input id="videoTitle" placeholder="Video Title" maxlength="80">
+<textarea id="videoDescription" placeholder="Video Description" maxlength="300"></textarea>
+<input id="videoTags" placeholder="#hashtags" maxlength="100">
+<input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+<label class="note"><input id="rights" type="checkbox" style="width:auto"> This is my video (or I have permission) and it follows the rules</label>
+<button class="btn primary full" id="uploadBtn" onclick="uploadVideo()">UPLOAD VIDEO</button>
+<p class="note">Max 50 MB. Everyone can see your video.</p>
+<p class="note" id="uploadMessage"></p>
+</div></section>
+
+<section id="account" class="page"><div class="card">
+<h2>My Account</h2>
+<p id="who" style="color:#9ca3b5"></p>
+<div class="stats"><div><b id="sFollowers">0</b>Followers</div><div><b id="sFollowing">0</b>Following</div><div><b id="sLikes">0</b>Likes</div></div>
+<button class="btn primary full" id="loginBtn" onclick="$('login').hidden=false">Log in / Sign up</button>
+<button class="btn secondary full" id="logoutBtn" onclick="sb.auth.signOut()" hidden>Log out</button>
+<button class="btn secondary full" onclick="showPage('policy')">Privacy Policy &amp; Rules</button>
+</div></section>
+
+<section id="policy" class="page"><div class="card" style="line-height:1.8">
+<h2>Privacy Policy</h2>
+<p>CINOVA is a new app in testing. Last updated: 17 December 2026. By creating an account you agree to the rules below.</p>
+<h3>What we store</h3>
+<p>Your name, email, the videos you upload and their details, and your likes, views, comments, follows, favorites and reports. Passwords are handled by Supabase, our database provider. The website is hosted on GitHub Pages.</p>
+<h3>Who can see it</h3>
+<p>Everyone on the internet can see your name, videos, comments, likes, views and follows. Favorites are private in the app. The app owner can access stored data.</p>
+<h3>Deleting</h3>
+<p>You can delete your own videos and comments. To delete your account, ask the app owner.</p>
+<h2 style="margin-top:25px">Community Rules (Strict)</h2>
+<ol style="padding-left:20px">
+<li><b>No hate between countries.</b> No videos or comments that insult or wish harm on any country or its people, such as "Death to ..." slogans, or that try to set one country against another.</li>
+<li><b>No fake accounts.</b> Never create an account pretending to be someone else, whether a boy, a girl or anyone. Do not use another person's name, photo or video without permission.</li>
+<li><b>No obscene content.</b> No sexual or vulgar videos, pictures or comments.</li>
+<li><b>No false news or misinformation.</b> Do not share rumours or misleading claims.</li>
+<li>No violence, threats, bullying or hate based on religion, ethnicity or gender.</li>
+<li>Do not share anyone's private information.</li>
+<li>Upload only videos you own or have permission to use.</li>
+<li>No scams or fraud.</li>
+</ol>
+<h3>What happens if you break the rules</h3>
+<p>The app owner may remove your content and block your account without warning. Serious cases, such as impersonation, threats or illegal content, may be reported to the police or cybercrime authorities.</p>
+<p>Use the Report button under a video to tell us about a problem.</p>
+</div></section>
+
+<section id="watch" class="page">
+<h2 id="watchTitle"></h2>
+<video id="videoPlayer" class="player" controls playsinline></video>
+<p id="watchDescription" style="color:#aaa;margin:15px 0"></p>
+<p id="viewLine" class="note"></p>
+<div class="row">
+<button class="btn secondary" id="likeBtn"></button>
+<button class="btn secondary" id="followBtn"></button>
+<button class="btn secondary" id="favBtn"></button>
+<button class="btn secondary" onclick="share()">↗ Share</button>
+<button class="btn secondary" onclick="download()">⬇ Download</button>
+<button class="btn secondary" id="reportBtn" onclick="report()">⚑ Report</button>
+<button class="btn secondary" id="deleteBtn">Delete</button>
+</div>
+<p class="note" id="actionMessage"></p>
+<input id="shareLink" readonly hidden>
+<h3>Comments</h3>
+<input id="commentText" placeholder="Write a comment..." maxlength="300">
+<button class="btn primary" onclick="addComment()">Post</button>
+<div id="comments" style="margin-bottom:20px"></div>
+<button class="btn secondary" onclick="showPage('movies')">Back</button>
+</section>
+
+<footer>CINOVA © 2026</footer>
+
+<nav class="tabs">
+<button data-p="home" class="on" onclick="showPage('home')">Home</button>
+<button data-p="movies" onclick="showPage('movies')">Movies</button>
+<button data-p="upload" onclick="showPage('upload')">Upload</button>
+<button data-p="account" onclick="showPage('account')">Account</button>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const APP='https://hu7821442-png.github.io/cinova/';
+let sb=null,me=null,myName='',videos=[],favs=new Set(),favOnly=false,current=null,signup=false,feedKey=null;
+const short=n=>{const u=['','K','M','B','T'];let i=0;while(n>=1000&&i<4){n/=1000;i++}return Math.floor(n*10)/10+u[i]};
+const fileUrl=v=>sb.storage.from('videos').getPublicUrl(v.path).data.publicUrl;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const info=v=>[short(v.views)+' views','👍 '+short(v.likes),v.owner_name,v.tags].filter(Boolean).join(' · ');
+const ok=r=>{if(r.error)throw r.error;return r};
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===id));
+ if(id!=='watch')$('videoPlayer').pause();
+ if(id!=='home')document.querySelectorAll('#feed video').forEach(v=>v.pause());
+ if(id==='account')stats();
+ window.scrollTo(0,0);
+}
+function needLogin(){if(me)return false;$('login').hidden=false;return true}
+
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.intersectionRatio>=.6&&$('home').classList.contains('active'))e.target.play().catch(()=>{});else e.target.pause()}),{threshold:[0,.6]});
+function renderFeed(){
+ const key=videos.map(v=>v.id).join();
+ if(key!==feedKey){
+  feedKey=key;seen.disconnect();
+  $('feed').replaceChildren(...videos.map(m=>{
+   const box=el('div','post'),v=el('video'),d=el('div'),p=el('p'),b=el('button','btn secondary full','Like · Comment · Share');
+   v.src=fileUrl(m);v.muted=v.loop=v.playsInline=v.controls=true;v.preload='metadata';
+   v.onplay=()=>addView(m);
+   p.dataset.id=m.id;b.onclick=()=>watch(m.id);d.append(el('h3','',m.title),p,b);box.append(v,d);seen.observe(v);return box;
+  }));
+  if(!videos.length)$('feed').append(el('p','note','No videos yet. Be the first to upload!'));
+ }
+ $('feed').querySelectorAll('p[data-id]').forEach(p=>{const m=videos.find(x=>x.id===p.dataset.id);if(m)p.textContent=info(m)});
+}
+function renderList(){
+ const q=$('search').value.toLowerCase();
+ $('allMovies').replaceChildren(...videos.filter(v=>(!favOnly||favs.has(v.id))&&(v.title+' '+v.tags).toLowerCase().includes(q)).map(m=>{
+  const b=el('button','movie'),v=el('video'),d=el('div');
+  v.src=fileUrl(m)+'#t=0.5';v.muted=v.playsInline=true;v.preload='metadata';v.style.cssText='width:100%;height:170px;object-fit:cover';
+  d.append(el('h3','',m.title),el('p','',info(m)));b.append(v,d);b.onclick=()=>watch(m.id);return b;
+ }));
+}
+function toggleFav(){if(needLogin())return;favOnly=!favOnly;$('favFilter').classList.toggle('on',favOnly);renderList()}
+async function load(){
+ try{
+  videos=ok(await sb.from('video_feed').select('*').order('created_at',{ascending:false}).limit(100)).data;
+  favs=new Set(me?ok(await sb.from('favorites').select('video_id')).data.map(x=>x.video_id):[]);
+  renderFeed();renderList();
+ }catch(e){$('feed').replaceChildren(el('p','note','Could not connect to the server: '+e.message))}
+}
+const viewed=new Set();
+async function addView(m){
+ if(!me||viewed.has(m.id))return;viewed.add(m.id);
+ const r=await sb.from('views').insert({video_id:m.id});
+ if(!r.error){m.views++;renderFeed();if(current===m)$('viewLine').textContent=short(m.views)+' views'}
+}
+
+async function watch(id){
+ const m=videos.find(v=>v.id===id);if(!m)return;current=m;
+ $('actionMessage').textContent='';$('commentText').value='';$('shareLink').hidden=true;
+ $('watchTitle').textContent=m.title;$('watchDescription').textContent=m.description+' '+m.tags;
+ const p=$('videoPlayer');p.src=fileUrl(m);p.onplay=()=>addView(m);
+ showPage('watch');$('comments').replaceChildren();
+ paint(false,false);
+ await Promise.all([refresh(m),comments(m)]);
+}
+function paint(liked,following){
+ const m=current;
+ $('viewLine').textContent=short(m.views)+' views';
+ $('likeBtn').textContent='👍 Like '+short(m.likes);$('likeBtn').classList.toggle('on',liked);
+ $('favBtn').textContent=favs.has(m.id)?'★ Favorited':'☆ Favorite';
+ $('followBtn').textContent=following?'✓ Following':'+ Follow';$('followBtn').hidden=m.owner===me;
+ $('deleteBtn').hidden=m.owner!==me;$('reportBtn').hidden=m.owner===me;$('deleteBtn').textContent='Delete';
+ $('likeBtn').onclick=()=>toggle('likes',{video_id:m.id,user_id:me},liked,m);
+ $('followBtn').onclick=()=>toggle('follows',{follower:me,following:m.owner},following,m);
+ $('favBtn').onclick=()=>toggle('favorites',{video_id:m.id,user_id:me},favs.has(m.id),m);
+ $('deleteBtn').onclick=async()=>{
+  if($('deleteBtn').textContent==='Delete'){$('deleteBtn').textContent='Tap again to delete';return}
+  try{ok(await sb.storage.from('videos').remove([m.path]));ok(await sb.from('videos').delete().eq('id',m.id));await load();showPage('home')}
+  catch(e){$('actionMessage').textContent='Could not delete: '+e.message}
+ };
+}
+async function refresh(m){
+ const mine=async(t,match)=>me?ok(await sb.from(t).select('*').match(match)).data.length>0:false;
+ try{
+  const row=ok(await sb.from('video_feed').select('likes,views').eq('id',m.id).single()).data;Object.assign(m,row);
+  const liked=await mine('likes',{video_id:m.id,user_id:me}),following=await mine('follows',{follower:me,following:m.owner});
+  if(current===m)paint(liked,following);renderFeed();
+ }catch(e){$('actionMessage').textContent=e.message}
+}
+let busy=false;
+async function toggle(table,row,on,m){
+ if(needLogin()||busy)return;busy=true;
+ try{
+  ok(on?await sb.from(table).delete().match(row):await sb.from(table).insert(row));
+  if(table==='favorites'){on?favs.delete(m.id):favs.add(m.id);renderList()}
+  await refresh(m);
+ }catch(e){$('actionMessage').textContent='Could not save: '+e.message}
+ busy=false;
+}
+async function comments(m){
+ const r=await sb.from('comments').select('id,body,user_id,profiles(name)').eq('video_id',m.id).order('created_at',{ascending:false}).limit(100);
+ if(current!==m||r.error)return;
+ $('comments').replaceChildren(...r.data.map(c=>{
+  const d=el('div','comment',(c.profiles?.name||'User')+': '+c.body);
+  if(c.user_id===me){const x=el('button','btn secondary','Delete');x.style.cssText='display:block;margin-top:6px;padding:5px 10px';x.onclick=async()=>{await sb.from('comments').delete().eq('id',c.id);comments(m)};d.append(x)}
+  return d;
+ }));
+}
+async function addComment(){
+ const body=$('commentText').value.trim();if(!body||needLogin())return;
+ const r=await sb.from('comments').insert({video_id:current.id,body});
+ if(r.error){$('actionMessage').textContent=r.error.message;return}
+ $('commentText').value='';comments(current);
+}
+async function share(){
+ const link=APP+'?v='+current.id;$('shareLink').value=link;$('shareLink').hidden=false;
+ try{if(navigator.share)await navigator.share({title:current.title,url:link});else{await navigator.clipboard.writeText(link);$('actionMessage').textContent='Link copied.'}}catch(e){}
+}
+async function download(){
+ $('actionMessage').textContent='Preparing download...';
+ try{
+  const blob=ok(await sb.storage.from('videos').download(current.path)).data;
+  const a=el('a');a.href=URL.createObjectURL(blob);a.download=current.path.split('/').pop();a.click();
+  $('actionMessage').textContent='Download started.';
+ }catch(e){$('actionMessage').textContent='Download failed: '+e.message}
+}
+async function report(){
+ if(needLogin())return;
+ const r=await sb.from('reports').insert({video_id:current.id});
+ $('actionMessage').textContent=!r.error||r.error.code==='23505'?'Reported. Thank you.':r.error.message;
+}
+async function uploadVideo(){
+ if(needLogin())return;
+ const title=$('videoTitle').value.trim(),file=$('videoFile').files[0],msg=$('uploadMessage'),btn=$('uploadBtn');
+ if(!title||!file){msg.textContent='Enter a title and select a video.';return}
+ if(!$('rights').checked){msg.textContent='Please tick the box about your rights.';return}
+ if(file.size>50*1024*1024){msg.textContent='Maximum file size is 50 MB.';return}
+ btn.disabled=true;msg.textContent='Uploading, please wait...';
+ const ext={'video/webm':'webm','video/quicktime':'mov'}[file.type]||'mp4';
+ const path=me+'/'+Date.now()+'.'+ext;
+ try{
+  ok(await sb.storage.from('videos').upload(path,file,{contentType:file.type}));
+  const tags=$('videoTags').value.split(/[\s,#]+/).filter(Boolean).map(t=>'#'+t).join(' ').slice(0,150);
+  const r=await sb.from('videos').insert({path,title,description:$('videoDescription').value.trim(),tags});
+  if(r.error){await sb.storage.from('videos').remove([path]);throw r.error}
+  $('videoTitle').value=$('videoDescription').value=$('videoTags').value=$('videoFile').value='';
+  msg.textContent='Video uploaded!';await load();
+ }catch(e){msg.textContent='Upload failed: '+e.message}
+ btn.disabled=false;
+}
+async function stats(){
+ $('who').textContent=me?'Logged in as '+myName:'You are not logged in.';
+ $('loginBtn').hidden=!!me;$('logoutBtn').hidden=!me;
+ const count=async col=>me&&sb?short((await sb.from('follows').select('*',{count:'exact',head:true}).eq(col,me)).count||0):'0';
+ $('sFollowers').textContent=await count('following');$('sFollowing').textContent=await count('follower');
+ $('sLikes').textContent=short(videos.filter(v=>v.owner===me).reduce((n,v)=>n+v.likes,0));
+}
+function switchMode(){
+ signup=!signup;$('name').hidden=$('agreeRow').hidden=!signup;$('authMessage').textContent='';
+ $('authTitle').textContent=$('authBtn').textContent=signup?'Sign up':'Log in';
+ $('switchBtn').textContent=signup?'I already have an account':'Create new account';
+}
+async function submitAuth(e){
+ e.preventDefault();const msg=$('authMessage'),email=$('email').value.trim(),password=$('password').value;
+ if(!sb){msg.textContent='No connection to the server.';return}
+ if(signup&&(!$('name').value.trim()||!$('agree').checked)){msg.textContent='Enter your name and tick the box.';return}
+ msg.textContent='Please wait...';
+ const r=signup?await sb.auth.signUp({email,password,options:{data:{name:$('name').value.trim()}}}):await sb.auth.signInWithPassword({email,password});
+ if(r.error){msg.textContent=r.error.message;return}
+ if(!r.data.session){msg.textContent='Check your email to confirm your account.';return}
+ $('password').value='';msg.textContent='';$('login').hidden=true;
+}
+async function init(){
+ try{
+  sb=supabase.createClient('https://fuoioieyilinluoxauxe.supabase.co','sb_publishable_E_M9D0ssMrzWn1Qlv3Fi9g_G7tfBdMO');
+  const use=s=>{me=s?.user.id||null;myName=s?.user.user_metadata?.name||s?.user.email||''};
+  const {data}=await sb.auth.getSession();use(data.session);
+  sb.auth.onAuthStateChange((_,s)=>{const before=me;use(s);if(before!==me){viewed.clear();favOnly=false;$('favFilter').classList.remove('on');setTimeout(async()=>{await load();stats()},0)}});
+  await load();
+  const v=new URLSearchParams(location.search).get('v');if(v)watch(v);
+  if(!me&&!v)$('login').hidden=false;
+ }catch(e){$('feed').replaceChildren(el('p','note','Could not load the app. Check your internet and reload.'))}
+ $('splash').hidden=true;
+}
+setTimeout(init,900);
+</script>
+</body>
+</html>
