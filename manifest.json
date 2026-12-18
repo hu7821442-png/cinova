@@ -1,0 +1,26 @@
+{
+ "name": "CINOVA",
+ "short_name": "CINOVA",
+ "id": "/cinova/",
+ "start_url": "/cinova/",
+ "scope": "/cinova/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#090b12",
+ "theme_color": "#10131d",
+ "description": "Watch and share videos.",
+ "icons": [
+  {
+   "src": "icon-192%20(1).png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512%20(1).png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
