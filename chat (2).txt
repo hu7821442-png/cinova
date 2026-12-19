@@ -1,0 +1,132 @@
+/* CINOVA chat upgrade: instant messages, typing indicator, seen ticks, photos, delete own message.
+   Needs the SQL setup (see chat_setup). To undo: remove the chat.txt loader line. */
+(()=>{
+if(window.__cxChat)return;window.__cxChat=1;
+let n=0;
+const wait=()=>{if(String(renderFeed).includes('reelEl')||n++>80)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+const q=id=>document.getElementById(id);
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+.msg .cximg{max-width:230px;width:100%;border-radius:10px;display:block;margin-bottom:4px;cursor:pointer;background:#0003;min-height:60px}
+.cxmt{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:10px;opacity:.75;margin-top:3px}
+.cxmt button{background:none;color:inherit;font-size:12px;padding:0}
+.cxk{color:#333}.cxk.s{color:#1e3a8a;font-weight:700}
+#cxTyp{min-height:18px;margin:6px 0 0}
+.cxr{display:flex;gap:8px;align-items:center}
+.cxr input{margin:8px 0}
+.cxph{background:#252a39;color:#fff;font-size:20px;border-radius:8px;padding:10px 12px;flex:none}
+`}));
+
+let key='';
+
+/* time + ticks */
+const hm=t=>t?new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+
+function bubble(m){
+ const mine=m.sender===me,d=el('div','msg'+(mine?' me':''));
+ if(m.image_path){
+  const i=el('img','cximg');i.alt='';
+  sb.storage.from('chat').createSignedUrl(m.image_path,3600).then(r=>{if(r.data)i.src=r.data.signedUrl});
+  i.onclick=()=>{if(i.src)window.open(i.src,'_blank')};
+  d.append(i);
+ }
+ if(m.body&&!(m.image_path&&m.body==='📷'))d.append(el('span','',m.body));
+ const meta=el('div','cxmt');
+ if(m.created_at)meta.append(el('span','',hm(m.created_at)));
+ if(mine){
+  meta.append(el('span','cxk'+(m.seen?' s':''),m.seen?'✓✓':'✓'));
+  const x=el('button','','🗑');
+  x.onclick=async()=>{
+   if(x.dataset.s!=='1'){x.dataset.s='1';x.textContent='Delete?';return}
+   const r=await sb.from('messages').delete().eq('id',m.id);
+   if(r.error){q('chatMessage').textContent='Could not delete: '+r.error.message;return}
+   if(m.image_path)sb.storage.from('chat').remove([m.image_path]);
+   loadChat();
+  };
+  meta.append(x);
+ }
+ d.append(meta);return d;
+}
+
+/* own loadChat: seen ticks, photos, delete */
+loadChat=async function(){
+ const id=chatWith;if(!id||!me)return;
+ const r=await sb.from('messages').select('*').or(`and(sender.eq.${me},recipient.eq.${id}),and(sender.eq.${id},recipient.eq.${me})`).order('id',{ascending:false}).limit(100);
+ if(chatWith!==id||r.error)return;
+ const rows=r.data.slice().reverse(),k=id+':'+rows.map(m=>m.id+(m.seen?'s':'')).join(',');
+ if(k!==key){
+  key=k;
+  q('chatLog').replaceChildren(...rows.map(bubble));
+  window.scrollTo(0,document.body.scrollHeight);
+ }
+ if(rows.some(m=>m.recipient===me&&!m.seen)){
+  await sb.from('messages').update({seen:true}).match({recipient:me,sender:id,seen:false});badges();
+ }
+};
+
+/* photo button + enter key + typing line */
+const typ=el('p','note');typ.id='cxTyp';q('chatLog').after(typ);
+const file=el('input');file.type='file';file.accept='image/*';file.hidden=true;
+const ph=el('button','cxph','📷');ph.type='button';ph.setAttribute('aria-label','Send photo');
+ph.onclick=()=>{if(needLogin())return;file.click()};
+const text=q('chatText'),row=el('div','cxr');
+text.before(row);row.append(ph,text,file);
+text.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendMessage()}});
+
+function shrink(f){return new Promise((ok2,no)=>{
+ const i=new Image();
+ i.onload=()=>{const s=Math.min(1,1080/Math.max(i.width,i.height)),c=el('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>b?ok2(b):no(new Error('Bad picture')),'image/jpeg',.8)};
+ i.onerror=()=>no(new Error('Could not read this picture'));i.src=URL.createObjectURL(f);
+})}
+file.onchange=async()=>{
+ const f=file.files[0];file.value='';if(!f||!chatWith||!me)return;
+ const msg=q('chatMessage');msg.textContent='Sending photo...';
+ try{
+  const blob=await shrink(f),path=me+'/'+crypto.randomUUID()+'.jpg';
+  let r=await sb.storage.from('chat').upload(path,blob,{contentType:'image/jpeg'});if(r.error)throw r.error;
+  r=await sb.from('messages').insert({recipient:chatWith,body:'📷',image_path:path});
+  if(r.error){await sb.storage.from('chat').remove([path]);throw r.error}
+  msg.textContent='';loadChat();
+ }catch(e){msg.textContent='Photo could not be sent: '+(e.message||e)}
+};
+
+/* typing indicator (no table needed) */
+let tch=null,tto=0,lastT=0;
+function setupTyping(){
+ if(tch){sb.removeChannel(tch);tch=null}
+ typ.textContent='';
+ if(!me||!chatWith)return;
+ const id=chatWith;
+ tch=sb.channel('cxtyp-'+[me,id].sort().join('_'));
+ tch.on('broadcast',{event:'typing'},p=>{
+  if(p.payload&&p.payload.from===id){typ.textContent='typing...';clearTimeout(tto);tto=setTimeout(()=>typ.textContent='',3000)}
+ }).subscribe();
+}
+text.addEventListener('input',()=>{
+ const now=Date.now();
+ if(tch&&now-lastT>1500){lastT=now;tch.send({type:'broadcast',event:'typing',payload:{from:me}})}
+});
+const _oc=openChat;
+openChat=async function(id){key='';await _oc(id);setupTyping()};
+
+/* instant messages (Supabase Realtime) */
+let rt=null,rtFor=null;
+function subscribeRt(){
+ if(!sb)return;
+ if(!me){if(rt){sb.removeChannel(rt);rt=null;rtFor=null}return}
+ if(rt&&rtFor===me)return;
+ if(rt)sb.removeChannel(rt);
+ rtFor=me;
+ rt=sb.channel('cx-msgs-'+me).on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>{
+  if(chatWith)loadChat();
+  if(q('chats').classList.contains('active'))openChats();
+  badges();
+ }).subscribe();
+}
+const _ld=load;
+load=async function(){await _ld();subscribeRt()};
+subscribeRt();
+}
+})();
