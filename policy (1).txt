@@ -1,0 +1,89 @@
+/* CINOVA Play Store add-on: community rules notice, Privacy/Terms links, Delete my account.
+   Needs the SQL function delete_my_account (see the setup SQL). To undo: remove the policy.txt loader line. */
+(()=>{
+if(window.__cxPolicy)return;window.__cxPolicy=1;
+let n=0;
+const wait=()=>{if((typeof renderFeed==='function'&&String(renderFeed).includes('reelEl'))||n++>80)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+const q=id=>document.getElementById(id);
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+document.head.append(Object.assign(document.createElement('style'),{id:'cxPolCss',textContent:`
+.cxpb{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:12px 16px;cursor:pointer}
+.cxpb.red{color:#ff6b6b}
+.cxpm{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.cxpc{background:#171a2b;color:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px;max-height:88vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.cxpc h3{margin:0 0 10px;font-size:20px}
+.cxpc p,.cxpc li{font-size:14px;line-height:1.55;color:#d6d9ee}
+.cxpc ul{padding-left:20px;margin:8px 0 14px}
+.cxpc a{color:#a78bfa}
+.cxpc input{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid #3a3f63;background:#0e1020;color:#fff;font-size:16px;margin:8px 0}
+.cxpr{display:flex;gap:10px;margin-top:10px}
+.cxpr button{flex:1;padding:12px;border-radius:12px;border:0;font-size:15px;font-weight:600;cursor:pointer;color:#fff;background:#2a2f52}
+.cxpr button.go{background:linear-gradient(90deg,#22d3ee,#a855f7,#ec4899)}
+.cxpr button.dg{background:#d93a3a}
+.cxpr button:disabled{opacity:.5}
+`}));
+
+function modal(content){
+ const m=mk('div','cxpm');const c=mk('div','cxpc');c.append(...content);m.append(c);
+ m.addEventListener('click',e=>{if(e.target===m&&m.dataset.lock!=='1')m.remove()});
+ document.body.append(m);return m;
+}
+
+/* 1. community rules, shown once */
+function rules(force){
+ let seen=false;try{seen=localStorage.getItem('cx_rules_ok')==='1'}catch(e){}
+ if(seen&&!force)return;
+ const ul=mk('ul');
+ ['No nudity, sexual content or porn.','No violence, hate, bullying or threats.','No illegal content, drugs or weapons.','Do not post other people\'s videos or private information.','You must be 13+ to use CINOVA. Creators who want monetization must be 18+.','Use the Report button on any video or user that breaks these rules. We remove bad content and ban repeat offenders.'].forEach(t=>ul.append(mk('li','',t)));
+ const links=mk('p');
+ const a1=mk('a','','Terms');a1.href='terms.html';a1.target='_blank';
+ const a2=mk('a','','Privacy Policy');a2.href='privacy.html';a2.target='_blank';
+ links.append('Read our ',a1,' and ',a2,'.');
+ const ok=mk('button','go','I agree');
+ const row=mk('div','cxpr');row.append(ok);
+ const m=modal([mk('h3','','👋 Welcome to CINOVA'),mk('p','','Please follow our community rules:'),ul,links,row]);
+ m.dataset.lock='1';
+ ok.onclick=()=>{try{localStorage.setItem('cx_rules_ok','1')}catch(e){}m.remove()};
+}
+setTimeout(()=>rules(false),1800);
+
+/* 2. delete my account */
+function delAcc(){
+ if(typeof me==='undefined'||!me){if(typeof needLogin==='function')needLogin();return}
+ const inp=mk('input');inp.placeholder='Type DELETE here';inp.autocomplete='off';
+ const msg=mk('p','','');
+ const no=mk('button','','Cancel'),yes=mk('button','dg','Delete forever');yes.disabled=true;
+ const row=mk('div','cxpr');row.append(no,yes);
+ const m=modal([mk('h3','','🗑 Delete my account'),
+  mk('p','','This permanently deletes your account, profile, videos, comments, likes, follows and messages. It cannot be undone.'),
+  mk('p','','To confirm, type DELETE below.'),inp,msg,row]);
+ inp.oninput=()=>{yes.disabled=inp.value.trim()!=='DELETE'};
+ no.onclick=()=>m.remove();
+ yes.onclick=async()=>{
+  yes.disabled=true;no.disabled=true;msg.textContent='Deleting...';
+  try{
+   const {error}=await sb.rpc('delete_my_account');
+   if(error)throw error;
+   try{await sb.auth.signOut()}catch(e){}
+   try{localStorage.clear()}catch(e){}
+   msg.textContent='Your account has been deleted.';
+   setTimeout(()=>location.reload(),1200);
+  }catch(e){
+   msg.textContent='Could not delete: '+(e.message||e)+'. Please email us for help.';
+   yes.disabled=false;no.disabled=false;
+  }
+ };
+}
+
+/* 3. menu entries */
+function addBtns(menu){
+ if(!menu||menu.querySelector('.cxpb'))return;
+ const items=[['📜 Community rules',()=>rules(true),''],['🔒 Privacy Policy',()=>window.open('privacy.html','_blank'),''],['📄 Terms of Use',()=>window.open('terms.html','_blank'),''],['🗑 Delete my account',delAcc,'red']];
+ items.forEach(([t,f,c])=>{const b=mk('button','cxpb '+c,t);b.onclick=f;menu.append(b)});
+}
+addBtns(q('pMenu'));addBtns(q('menu'));
+}
+})();
