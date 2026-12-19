@@ -1,0 +1,197 @@
+/* CINOVA new design: header icons, feed tabs, new bottom nav, Discover page, Weather page.
+   Needs upgrade (1).txt to be loaded too. To undo: remove the design.txt loader line. */
+(()=>{
+if(document.getElementById('cxNav'))return;
+let n=0;
+const wait=()=>{if(String(renderFeed).includes('reelEl')||n++>80)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+const byId=id=>videos.find(v=>v.id===id);
+const q=id=>document.getElementById(id);
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+.cxi{display:flex;align-items:center}
+.cxi button{background:none;color:#fff;font-size:21px;padding:6px 7px;position:relative;line-height:1}
+.cxi .bd,.cxnav .bd{position:absolute;top:0;right:0;background:#ff3b30;color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;line-height:16px;text-align:center;padding:0 4px}
+.cxi .bd:empty,.cxnav .bd:empty{display:none}
+header .dots{padding:0 4px}
+.cxtabs{position:fixed;top:65px;left:0;right:0;z-index:6;display:none;justify-content:center;gap:22px;padding:8px 0 16px;background:linear-gradient(#000c,transparent)}
+body.tt .cxtabs{display:flex}
+@media(min-width:700px){body.tt .cxtabs{left:calc(50% - 230px);right:auto;width:460px}}
+.cxtabs button{background:none;color:#ffffffb0;font-weight:700;font-size:15px;padding:4px 2px;border-bottom:2px solid transparent;text-shadow:0 1px 4px #000a}
+.cxtabs button.on{color:#fff;border-bottom-color:#a78bfa}
+body.tt .snd{top:56px}
+.tabs{visibility:hidden}
+.cxnav{position:fixed;left:0;right:0;bottom:0;height:var(--tabh,50px);box-sizing:border-box;z-index:11;display:flex;align-items:center;background:#10131d;border-top:1px solid #222838;padding-bottom:env(safe-area-inset-bottom,0px)}
+.cxnav button{background:none;color:#8b93a7;flex:1;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;height:100%;justify-content:center}
+.cxnav button span{font-size:19px;line-height:1}
+.cxnav button.on{color:#a78bfa;font-weight:700}
+.cxnav .plus{flex:none;width:52px;height:34px;border-radius:11px;background:linear-gradient(90deg,#22d3ee,#a78bfa 50%,#ec4899);color:#fff;font-size:26px;font-weight:700;margin:0 6px;height:34px;justify-content:center}
+.cxnav .bd{right:22%;top:4px}
+#discover{padding:14px 4% 24px}
+.dcs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.dcs button{flex:none;background:#252a39;color:#fff;padding:8px 16px;border-radius:18px;font-size:13px}
+.dcs button.on{background:#a78bfa;color:#111;font-weight:700}
+.dbn{border-radius:16px;min-height:150px;background:linear-gradient(135deg,#4c1d95,#172554);padding:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px}
+.dbn h3{font-size:22px}.dbn small{color:#d6d9e6}
+.dbn button{align-self:flex-start}
+.dh{margin:20px 0 10px;font-weight:700;font-size:17px}
+.dtg{display:flex;gap:10px;overflow-x:auto}
+.dtg button{flex:none;background:#171b27;color:#fff;border-radius:12px;padding:12px 14px;text-align:left;font-size:14px;font-weight:700}
+.dtg small{display:block;color:#969caf;font-size:11px;margin-top:2px;font-weight:400}
+.dcr{display:flex;gap:16px;overflow-x:auto}
+.dcr button{flex:none;background:none;color:#fff;text-align:center;font-size:12px;width:78px;display:flex;flex-direction:column;align-items:center;gap:6px;overflow-wrap:anywhere}
+.dcr .av{width:64px;height:64px;font-size:26px}
+#cxG{grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){#cxG{grid-template-columns:repeat(4,1fr)}}
+#weather{padding:0 0 24px}
+.wx{padding:calc(env(safe-area-inset-top,0px) + 18px) 6% 40px;text-align:center;background:linear-gradient(180deg,#2563eb,#3730a3 65%,#090b12);position:relative}
+.wx .bk{position:absolute;left:10px;top:14px;background:none;color:#fff;font-size:26px;padding:6px 10px}
+.wx select{width:auto;max-width:70%;display:inline-block;background:#0004;color:#fff;border:0;font-size:19px;font-weight:700;padding:8px 12px;margin:8px 0}
+.wx .ic{font-size:76px;line-height:1.2}
+.wx .big{font-size:82px;font-weight:700;line-height:1.05}
+.wx p{color:#e0e7ff;margin-top:6px}
+.wxd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 5%;margin-top:-26px}
+.wxd div{background:#171b27;border-radius:12px;padding:12px 4px;text-align:center;font-size:13px}
+.wxd span{font-size:26px;display:block;margin:4px 0}
+.wxo{display:flex;gap:10px;overflow-x:auto;padding:0 5% 6px}
+.wxo button{flex:none;background:#171b27;color:#fff;border-radius:12px;padding:12px 14px;font-size:13px}
+#weather .dh{padding:0 5%}
+`}));
+
+/* remove old editor if it is still loaded */
+const rmEd=()=>{const e=q('cxEd');if(e)e.remove();document.querySelectorAll('button').forEach(b=>{if(b.textContent==='✂ Edit video'){const nx=b.nextElementSibling;if(nx&&nx.classList.contains('note'))nx.remove();b.remove()}})};
+rmEd();setTimeout(rmEd,1500);setTimeout(rmEd,4000);
+
+/* pages */
+const foot=document.querySelector('footer');
+const disc=el('section','page');disc.id='discover';
+disc.innerHTML='<input id="cxQ" placeholder="Search videos, #hashtags, creators..."><div class="dcs" id="cxCat"></div><div id="cxBn"></div><h3 class="dh">Trending Hashtags 🔥</h3><div class="dtg" id="cxTg"></div><h3 class="dh">Top Creators</h3><div class="dcr" id="cxCr"></div><h3 class="dh" id="cxGh">Videos</h3><div class="movies" id="cxG"></div>';
+const wx=el('section','page');wx.id='weather';
+wx.innerHTML='<div class="wx"><button class="bk" id="cxBk" aria-label="Back">←</button><select id="cxCity" aria-label="City"></select><div class="ic" id="cxIc">⛅</div><div class="big" id="cxTp">--°</div><p id="cxCd"></p><p id="cxHl"></p></div><div class="wxd" id="cxDy"></div><h3 class="dh" style="margin-top:22px">Other areas</h3><div class="wxo" id="cxOt"></div><p class="note" id="cxWm" style="padding:0 5%"></p>';
+foot.before(disc,wx);
+
+/* header icons */
+const dots=document.querySelector('header .dots'),hi=el('div','cxi');
+const ib=(t,fn,lbl)=>{const b=el('button','',t);b.setAttribute('aria-label',lbl);b.onclick=fn;return b};
+const bell=ib('🔔',()=>openAlerts(),'Notifications'),bdB=el('i','bd');bell.append(bdB);
+hi.append(ib('🔍',()=>{showPage('discover');q('cxQ').focus()},'Search'),ib('⛅',()=>showPage('weather'),'Weather'),bell);
+dots.before(hi);
+
+/* bottom nav */
+const nav=el('nav','cxnav');nav.id='cxNav';
+const nb=(k,ic,lb,fn)=>{const b=el('button','');b.dataset.k=k;b.innerHTML='<span>'+ic+'</span>'+lb;b.onclick=fn;return b};
+const plus=el('button','plus','+');plus.setAttribute('aria-label','Upload');plus.onclick=()=>showPage('upload');
+const inbox=nb('inbox','💬','Inbox',()=>openChats()),bdI=el('i','bd');inbox.append(bdI);
+nav.append(nb('home','🏠','Home',()=>showPage('home')),nb('discover','🔍','Discover',()=>showPage('discover')),plus,inbox,nb('profile','👤','Profile',()=>openProfile(me)));
+document.body.append(nav);
+const setNav=id=>{const k={home:'home',discover:'discover',chats:'inbox',chat:'inbox',profile:'profile'}[id];nav.querySelectorAll('button[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k))};
+setInterval(()=>{const c=id=>{const m=/\((\d+)\)/.exec((q(id)||{}).textContent||'');return m?m[1]:''};bdB.textContent=c('alertTab');bdI.textContent=c('chatTab')},1500);
+
+/* feed tabs */
+let tab='You',fol=new Set(),emp=null;
+const ft=el('div','cxtabs');
+[['You','For You'],['Following','Following'],['Trending','Trending'],['Movies','Movies']].forEach(([k,l])=>{const b=el('button','',l);b.dataset.k=k;b.onclick=()=>setTab(k);ft.append(b)});
+document.body.append(ft);
+const paintTab=()=>ft.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===tab));
+async function setTab(k){
+ if(k==='Movies'){showPage('movies');return}
+ if(k==='Following'){
+  if(needLogin())return;
+  const r=await sb.from('follows').select('following').eq('follower',me);fol=new Set((r.data||[]).map(x=>x.following));
+ }
+ tab=k;paintTab();
+ const f=q('feed'),rs=[...f.querySelectorAll('.reel')];
+ if(emp){emp.remove();emp=null}
+ if(k==='Following'){
+  rs.forEach(r=>{const m=byId(r.dataset.id);r.style.display=m&&fol.has(m.owner)?'':'none'});
+  if(!rs.some(r=>r.style.display===''))f.append(emp=el('p','note emp','Follow creators to see their videos here.'));
+ }else{
+  rs.forEach(r=>r.style.display='');
+  const sc=r=>{const m=byId(r.dataset.id);return m?Number(m.views)+Number(m.likes)*5:0},ix=r=>videos.indexOf(byId(r.dataset.id));
+  f.append(...rs.sort(k==='Trending'?(a,b)=>sc(b)-sc(a):(a,b)=>ix(a)-ix(b)));
+ }
+ f.scrollTop=0;
+}
+const _rf=renderFeed;
+renderFeed=function(){const before=feedKey;_rf();if(feedKey!==before&&tab!=='You')setTab(tab)};
+
+/* show page wrapper */
+const _sp=showPage;
+showPage=function(id){
+ _sp(id);setNav(id);if(id==='home')paintTab();
+ if(id==='discover')drawDisc();if(id==='weather')loadWx();
+};
+
+/* discover */
+const tile=m=>{
+ const b=el('button','tile'),v=el('video'),s=el('div','ts'),o=el('div','to');
+ v.src=fileUrl(m)+'#t=0.5';v.muted=true;v.playsInline=true;v.preload='metadata';
+ s.append(el('span','','▶ '+short(m.views)),el('span','','♥ '+short(m.likes)));
+ o.append(el('b','',m.title),el('small','','@'+(m.owner_name||'user')));
+ b.append(v,s,o);b.onclick=()=>play(m.id);return b;
+};
+const play=id=>{
+ const r=document.querySelector('#feed .reel[data-id="'+id+'"]');
+ if(!r){watch(id);return}
+ if(tab!=='You')setTab('You');showPage('home');
+ requestAnimationFrame(()=>requestAnimationFrame(()=>r.scrollIntoView({block:'start'})));
+};
+let cat='All';
+const tagsOf=v=>(v.tags||'').toLowerCase().split(/\s+/).filter(Boolean);
+function drawGrid(){
+ const s=q('cxQ').value.trim().toLowerCase();
+ const L=videos.filter(v=>(cat==='All'||tagsOf(v).includes(cat))&&(!s||((v.title||'')+' '+(v.tags||'')+' '+(v.owner_name||'')).toLowerCase().includes(s)));
+ q('cxG').replaceChildren(...L.map(tile));
+ if(!L.length)q('cxG').append(el('p','note','No videos found.'));
+}
+function drawDisc(){
+ const tg={},cr={};
+ videos.forEach(v=>{
+  tagsOf(v).forEach(t=>{const o=tg[t]=tg[t]||{n:0,w:0};o.n++;o.w+=Number(v.views)||0});
+  const c=cr[v.owner]=cr[v.owner]||{id:v.owner,name:v.owner_name||'User',w:0,n:0};c.w+=Number(v.views)||0;c.n++;
+ });
+ const tags=Object.entries(tg).sort((a,b)=>b[1].w-a[1].w||b[1].n-a[1].n).slice(0,8);
+ q('cxCat').replaceChildren(...['All',...tags.slice(0,5).map(x=>x[0])].map(k=>{
+  const b=el('button',k===cat?'on':'',k);b.onclick=()=>{cat=k;drawDisc()};return b}));
+ const top=videos.slice().sort((a,b)=>Number(b.views)-Number(a.views))[0],bn=q('cxBn');
+ bn.replaceChildren();
+ if(top){const d=el('div','dbn'),go=el('button','btn primary','Watch Now ▶');go.onclick=()=>play(top.id);
+  d.append(el('h3','',top.title),el('small','','Hot Trend 🔥 · @'+(top.owner_name||'user')+' · '+short(top.views)+' views'),go);bn.append(d)}
+ q('cxTg').replaceChildren(...tags.map(([t,o])=>{const b=el('button','',t);b.append(el('small','',o.n+' video'+(o.n>1?'s':'')+' · '+short(o.w)+' views'));b.onclick=()=>{cat=t;drawDisc()};return b}));
+ q('cxCr').replaceChildren(...Object.values(cr).sort((a,b)=>b.w-a.w).slice(0,8).map(c=>{
+  const b=el('button','');b.append(avatar(c.id),el('span','',c.name),el('small','',short(c.w)+' views'));b.onclick=()=>openProfile(c.id);return b}));
+ q('cxGh').textContent=cat==='All'?'Videos':cat;
+ drawGrid();
+}
+q('cxQ').oninput=drawGrid;
+
+/* weather */
+const CITY=[['Swat (Mingora)',34.7717,72.36],['Peshawar',34.0151,71.5249],['Islamabad',33.6844,73.0479],['Lahore',31.5204,74.3587],['Karachi',24.8607,67.0011],['Quetta',30.1798,66.975],['Lagos',6.5244,3.3792],['Abuja',9.0765,7.3986]];
+let wc=0;try{wc=+localStorage.getItem('cx-city')||0}catch(e){}
+if(!CITY[wc])wc=0;
+const WM=c=>c===0?['☀️','Clear sky']:c<=2?['🌤️','Partly cloudy']:c===3?['☁️','Overcast']:c<=48?['🌫️','Fog']:c<=57?['🌦️','Drizzle']:c<=67?['🌧️','Rain']:c<=77?['❄️','Snow']:c<=82?['🌦️','Showers']:c<=86?['🌨️','Snow showers']:['⛈️','Thunderstorm'];
+q('cxBk').onclick=()=>showPage('home');
+q('cxCity').replaceChildren(...CITY.map((c,i)=>{const o=el('option','',c[0]);o.value=i;return o}));
+q('cxCity').onchange=e=>loadWx(+e.target.value);
+async function loadWx(c){
+ if(c!==undefined){wc=c;try{localStorage.setItem('cx-city',c)}catch(e){}}
+ const ct=CITY[wc];q('cxCity').value=wc;q('cxWm').textContent='Loading...';
+ q('cxOt').replaceChildren(...CITY.map((x,i)=>i===wc?null:x).filter(Boolean).map(x=>{const b=el('button','',x[0]);b.onclick=()=>loadWx(CITY.indexOf(x));return b}));
+ try{
+  const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+ct[1]+'&longitude='+ct[2]+'&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5');
+  if(!r.ok)throw new Error('Weather service error');
+  const d=await r.json(),w=WM(d.current.weather_code);
+  q('cxIc').textContent=w[0];q('cxTp').textContent=Math.round(d.current.temperature_2m)+'°C';q('cxCd').textContent=w[1];
+  q('cxHl').textContent='H: '+Math.round(d.daily.temperature_2m_max[0])+'°  L: '+Math.round(d.daily.temperature_2m_min[0])+'°';
+  q('cxDy').replaceChildren(...[1,2,3,4].map(i=>{
+   const x=el('div'),dw=WM(d.daily.weather_code[i]);
+   x.append(el('b','',new Date(d.daily.time[i]+'T12:00:00').toLocaleDateString('en',{weekday:'short'})),el('span','',dw[0]),el('small','',Math.round(d.daily.temperature_2m_max[i])+'° / '+Math.round(d.daily.temperature_2m_min[i])+'°'));return x}));
+  q('cxWm').textContent='';
+ }catch(e){q('cxWm').textContent='Could not load weather. Check your internet and try again.'}
+}
+
+q('cxNav').hidden=false;
+setNav(q('home').classList.contains('active')?'home':'');paintTab();
+}
+})();
