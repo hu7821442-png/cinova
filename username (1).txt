@@ -1,0 +1,90 @@
+/* CINOVA usernames: popup to choose @username, shown in feed and profile.
+   Needs the profiles.username column. To undo: remove the username.txt loader line. */
+(()=>{
+if(document.getElementById('cxUnCss'))return;
+let n=0;
+const wait=()=>{if(String(renderFeed).includes('setTab')||n++>80)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+const q=id=>document.getElementById(id);
+const RESERVED=['admin','administrator','cinova','owner','support','moderator'];
+const RX=/^[a-z0-9_]{3,20}$/;
+document.head.append(Object.assign(document.createElement('style'),{id:'cxUnCss',textContent:`
+#cxUn{position:fixed;inset:0;z-index:30;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
+#cxUn[hidden]{display:none}
+#cxUn .card{width:100%;max-width:380px;margin:0}
+#cxUn .row2{display:flex;align-items:center;background:#252a39;border:1px solid #353b4e;border-radius:7px;padding-left:12px;margin:8px 0}
+#cxUn .row2 input{border:0;margin:0;background:none;padding-left:4px}
+#cxUn .st{min-height:22px;font-size:13px}
+.cxun{color:#c4b5fd;font-weight:700;margin:2px 0 6px}
+button.cxun{color:#fff}
+`}));
+
+/* popup */
+const box=el('div');box.id='cxUn';box.hidden=true;
+box.innerHTML='<div class="card"><h2>Choose your username</h2><p class="note">This is your public @name. Use 3 to 20 small English letters, numbers or _ . You can use it only once.</p><div class="row2"><b>@</b><input id="cxUi" maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="yourname"></div><p class="st" id="cxUs"></p><button class="btn primary full" id="cxUb" type="button">Save username</button><button class="btn secondary full" id="cxUl" type="button">Later</button></div>';
+document.body.append(box);
+let skip=false,ok1=false,tm=0,last='';
+const say=(t,good)=>{const s=q('cxUs');s.textContent=t;s.style.color=good?'#4ade80':'#ff6b81'};
+async function test(){
+ const v=q('cxUi').value.trim().toLowerCase();ok1=false;last=v;
+ if(!v){say('');return}
+ if(!RX.test(v)){say('Use 3 to 20 small letters, numbers or _ only.');return}
+ if(RESERVED.includes(v)){say('This name is not allowed.');return}
+ say('Checking...',true);
+ const r=await sb.from('profiles').select('id',{count:'exact',head:true}).eq('username',v);
+ if(last!==v)return;
+ if(r.error){say('Could not check. Try again.');return}
+ if(r.count){say('@'+v+' is already taken.');return}
+ ok1=true;say('@'+v+' is available ✓',true);
+}
+q('cxUi').oninput=()=>{clearTimeout(tm);tm=setTimeout(test,400)};
+q('cxUl').onclick=()=>{skip=true;box.hidden=true};
+q('cxUb').onclick=async()=>{
+ const v=q('cxUi').value.trim().toLowerCase();
+ if(!RX.test(v)||RESERVED.includes(v)){await test();return}
+ q('cxUb').disabled=true;say('Saving...',true);
+ const r=await sb.from('profiles').update({username:v}).eq('id',me);
+ q('cxUb').disabled=false;
+ if(r.error){say(r.error.code==='23505'?'@'+v+' was just taken. Choose another.':(r.error.code==='23514'?'This name is not allowed.':'Could not save: '+r.error.message));return}
+ box.hidden=true;delete people[me];await load();
+ if(q('profile').classList.contains('active'))openProfile(me);
+};
+function openModal(){if(!me){needLogin();return}q('cxUi').value='';say('');box.hidden=false;setTimeout(()=>q('cxUi').focus(),100)}
+async function checkName(){
+ if(!me||skip||!box.hidden)return;
+ const r=await sb.from('profiles').select('username').eq('id',me).maybeSingle();
+ if(r.error||!r.data||r.data.username)return;
+ openModal();
+}
+
+/* show @username in feed captions */
+function patch(){
+ document.querySelectorAll('#feed .reel').forEach(r=>{
+  const m=videos.find(v=>v.id===r.dataset.id),nm=r.querySelector('.nm');
+  if(m&&nm&&m.owner_username)nm.textContent='@'+m.owner_username;
+ });
+}
+const _rf=renderFeed;
+renderFeed=function(){_rf();patch()};
+
+/* show @username in profile */
+const _op=openProfile;
+openProfile=async function(id){
+ await _op(id);
+ const pid=id||me,h=q('pHead');
+ if(!pid||profileId!==pid||!h)return;
+ const h2=h.querySelector('h2');if(!h2)return;
+ h.querySelectorAll('.cxun').forEach(x=>x.remove());
+ const u=people[pid]&&people[pid].username;
+ if(u)h2.after(el('p','cxun','@'+u));
+ else if(pid===me){const b=el('button','btn secondary cxun','Choose username');b.onclick=openModal;h2.after(b)}
+};
+
+/* check after every load (start and login) */
+const _ld=load;
+load=async function(){await _ld();patch();checkName()};
+patch();checkName();
+}
+})();
