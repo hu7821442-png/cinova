@@ -1,0 +1,142 @@
+/* CINOVA Creator Dashboard: real numbers, levels and progress bars. No fake earnings.
+   Needs nothing new in the database. To undo: remove the creator.txt loader line. */
+(()=>{
+if(window.__cxCreator)return;window.__cxCreator=1;
+let n=0;
+const wait=()=>{if(String(renderFeed).includes('reelEl')||n++>80)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+const q=id=>document.getElementById(id);
+document.head.append(Object.assign(document.createElement('style'),{id:'cxCrCss',textContent:`
+#cxCreator{padding:24px 5% 30px}
+.cxcg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}
+.cxcs{background:#171b27;border-radius:14px;padding:14px;text-align:center}
+.cxcs b{display:block;font-size:24px;margin-top:4px}
+.cxcs small{color:#969caf;font-size:12px}
+.cxcc{background:linear-gradient(145deg,#1e1b4b,#171b27);border:1px solid #353b4e;border-radius:16px;padding:16px;margin:12px 0}
+.cxcc h3{margin-bottom:8px}
+.cxlv{font-size:20px;font-weight:800;color:#c4b5fd}
+.cxpr{margin:10px 0}
+.cxpr small{display:flex;justify-content:space-between;color:#d6d9e6;font-size:12px;margin-bottom:4px}
+.cxbar{height:10px;border-radius:6px;background:#252a39;overflow:hidden}
+.cxbar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899);border-radius:6px}
+.cxch{display:flex;align-items:flex-end;gap:3px;height:120px;margin:12px 0 4px}
+.cxch div{flex:1;background:#a78bfa;border-radius:3px 3px 0 0;min-height:2px}
+.cxax{display:flex;gap:3px;font-size:9px;color:#969caf}
+.cxax span{flex:1;text-align:center;overflow:hidden}
+.cxtg{display:flex;gap:8px;margin-top:6px}
+.cxvl{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #252a39;font-size:14px}
+.cxvl span{color:#969caf;white-space:nowrap}
+.cxvl b{overflow:hidden;text-overflow:ellipsis}
+`}));
+
+const pg=el('section','page');pg.id='cxCreator';
+pg.append(el('h2','','📊 Creator Dashboard'));
+const body=el('div');body.id='cxCrBody';pg.append(body);
+document.querySelector('footer').before(pg);
+
+const NEXT=[{f:100,v:10},{f:500,v:10},{f:1000,v:10}];
+const LV=[['🌱','Newcomer'],['⭐','New Creator'],['🚀','Rising Creator'],['👑','Top Creator']];
+const level=(v,f)=>f>=1000&&v>=10?3:f>=500&&v>=10?2:f>=100&&v>=10?1:0;
+const stat=(label,val)=>{const d=el('div','cxcs');d.append(el('small','',label),el('b','',val));return d};
+const prog=(label,have,need)=>{
+ const d=el('div','cxpr'),s=el('small'),b=el('div','cxbar'),i=el('i');
+ s.append(el('span','',label),el('span','',short(have)+' / '+short(need)));
+ i.style.width=Math.min(100,Math.round(have/need*100))+'%';b.append(i);d.append(s,b);return d;
+};
+
+async function open(){
+ if(!me){needLogin();return}
+ showPage('cxCreator');
+ body.replaceChildren(el('p','note','Loading your numbers...'));
+ const myId=me;
+ try{
+  const [vr,fr,fg]=await Promise.all([
+   sb.from('video_feed').select('*').eq('owner',myId).order('created_at',{ascending:false}),
+   sb.from('follows').select('*',{count:'exact',head:true}).eq('following',myId),
+   sb.from('follows').select('*',{count:'exact',head:true}).eq('follower',myId)]);
+  if(vr.error)throw vr.error;
+  const vids=vr.data||[],ids=vids.map(v=>v.id),followers=fr.count||0,following=fg.count||0;
+  let comments=0,daily=null,newF=null;
+  if(ids.length){
+   const c=await sb.from('comments').select('*',{count:'exact',head:true}).in('video_id',ids);comments=c.count||0;
+   try{
+    const since=new Date(Date.now()-30*864e5).toISOString();
+    const r=await sb.from('views').select('created_at').in('video_id',ids).gte('created_at',since).limit(5000);
+    if(!r.error&&r.data)daily=r.data.map(x=>x.created_at);
+   }catch(e){}
+  }
+  try{
+   const r=await sb.from('follows').select('*',{count:'exact',head:true}).eq('following',myId).gte('created_at',new Date(Date.now()-7*864e5).toISOString());
+   if(!r.error)newF=r.count||0;
+  }catch(e){}
+  if(me!==myId)return;
+  draw(vids,followers,following,comments,daily,newF);
+ }catch(e){body.replaceChildren(el('p','note','Could not load: '+(e.message||e)))}
+}
+
+function draw(vids,followers,following,comments,daily,newF){
+ const views=vids.reduce((a,v)=>a+Number(v.views||0),0),likes=vids.reduce((a,v)=>a+Number(v.likes||0),0);
+ const g=el('div','cxcg');
+ g.append(stat('Videos',short(vids.length)),stat('Total views',short(views)),stat('Total likes',short(likes)),stat('Comments',short(comments)),stat('Followers',short(followers)),stat('Following',short(following)));
+ if(newF!==null)g.append(stat('New followers (7 days)',short(newF)));
+
+ /* level */
+ const L=level(vids.length,followers),lc=el('div','cxcc');
+ lc.append(el('h3','','Your level'),el('div','cxlv',LV[L][0]+' Level '+L+' · '+LV[L][1]));
+ if(L<3){
+  const t=NEXT[L];
+  lc.append(el('p','note','Next: Level '+(L+1)+' · '+LV[L+1][1]),prog('Followers',followers,t.f),prog('Videos',vids.length,t.v));
+ }else lc.append(el('p','note','You reached the top level. Great work!'));
+
+ /* chart */
+ const cc=el('div','cxcc');cc.append(el('h3','','Views per day'));
+ if(daily===null)cc.append(el('p','note','Daily chart is not available yet.'));
+ else{
+  const holder=el('div'),tg=el('div','cxtg');
+  const show=days=>{
+   const keys=[],cnt={};
+   for(let i=days-1;i>=0;i--){const k=new Date(Date.now()-i*864e5).toLocaleDateString('en-CA');keys.push(k);cnt[k]=0}
+   daily.forEach(t=>{const k=new Date(t).toLocaleDateString('en-CA');if(k in cnt)cnt[k]++});
+   const max=Math.max(1,...keys.map(k=>cnt[k])),ch=el('div','cxch'),ax=el('div','cxax');
+   keys.forEach((k,i)=>{
+    const b=el('div');b.style.height=Math.round(cnt[k]/max*100)+'%';b.title=k+': '+cnt[k];ch.append(b);
+    ax.append(el('span','',days<=7||i%5===0?k.slice(8):''));
+   });
+   const tot=keys.reduce((a,k)=>a+cnt[k],0);
+   holder.replaceChildren(ch,ax,el('p','note','Last '+days+' days: '+short(tot)+' views'));
+   [...tg.children].forEach(b=>b.classList.toggle('on',b.dataset.d==days));
+  };
+  [7,30].forEach(d=>{const b=el('button','btn secondary',d+' days');b.dataset.d=d;b.onclick=()=>show(d);tg.append(b)});
+  cc.append(tg,holder);show(7);
+ }
+
+ /* best + list */
+ const vc=el('div','cxcc');vc.append(el('h3','','Your videos'));
+ if(!vids.length)vc.append(el('p','note','Upload your first video to see numbers here.'));
+ else{
+  const best=vids.slice().sort((a,b)=>Number(b.views)-Number(a.views))[0];
+  vc.append(el('p','note','🏆 Best video: '+best.title+' ('+short(best.views)+' views)'));
+  vids.slice().sort((a,b)=>Number(b.views)-Number(a.views)).forEach(v=>{
+   const r=el('div','cxvl');r.append(el('b','',v.title),el('span','','▶ '+short(v.views)+'  ♥ '+short(v.likes)));
+   r.style.cursor='pointer';r.onclick=()=>playId(v.id);vc.append(r);
+  });
+ }
+
+ /* earnings: honest */
+ const ec=el('div','cxcc');
+ ec.append(el('h3','','💰 Earnings'),el('div','cxlv','Coming soon'),
+  el('p','note',L>=3?'You have reached the monetization level. Payments will start only after CINOVA has real income (ads or sponsors). Creators must be 18 or older.':'Reach Level 3 (1,000 followers and 10 videos) to become eligible. Payments will start only after CINOVA has real income. Creators must be 18 or older.'));
+
+ body.replaceChildren(g,lc,cc,vc,ec);
+}
+
+/* menu entries */
+function addBtn(menu){
+ if(!menu||menu.querySelector('.cxcrb'))return;
+ const b=el('button','cxcrb','📊 Creator Dashboard');b.onclick=open;menu.append(b);
+}
+addBtn(q('pMenu'));addBtn(q('menu'));
+}
+})();
