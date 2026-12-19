@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#10131d">
+<title>CINOVA</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#090b12;color:#fff;font-family:Arial,sans-serif;padding-bottom:70px}
+button{cursor:pointer;border:0;font:inherit}
+header{height:65px;display:flex;align-items:center;justify-content:space-between;padding:0 5%;background:#10131d;position:sticky;top:0;z-index:10}
+.logo{font-size:26px;font-weight:900;letter-spacing:4px}.logo span{color:#a78bfa}
+.btn{padding:11px 17px;border-radius:6px;font-weight:bold}
+.primary{background:#a78bfa;color:#111}.secondary{background:#252a39;color:#fff}
+.hero{padding:90px 7% 50px;min-height:370px;background:linear-gradient(0deg,#090b12,#090b1266),linear-gradient(135deg,#4c1d95,#172554)}
+.hero h1{font-size:clamp(36px,8vw,55px);margin-bottom:15px}
+.hero p{color:#c1c4d0;max-width:480px;line-height:1.7}
+.hero-buttons{display:flex;gap:12px;margin-top:25px;flex-wrap:wrap}
+.section{padding:30px 5%}h2{font-size:23px;margin-bottom:20px}
+.movies{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.movie{background:#171b27;border-radius:10px;overflow:hidden;cursor:pointer;color:#fff;text-align:left}
+.movie img{width:100%;height:170px;object-fit:cover;display:block;background:#252a39}
+.movie div{padding:12px}.movie h3{font-size:15px}.movie p{color:#969caf;font-size:12px;margin-top:7px}
+.page{display:none;padding:30px 5%;min-height:70vh}.page.active{display:block}
+#home{padding:0}
+.card{max-width:420px;margin:15px auto;background:#171b27;padding:25px;border-radius:14px}
+input,textarea{width:100%;padding:14px;margin:8px 0;background:#252a39;border:1px solid #353b4e;border-radius:7px;color:#fff;font:inherit}
+.full{width:100%;margin-top:12px}
+.player{width:100%;max-height:520px;background:#000}
+.note{margin-top:15px;color:#b9a3ff;font-size:13px}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;overflow-x:auto;background:#10131d;border-top:1px solid #222838;z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;color:#999;padding:12px 0;font-size:13px}
+.tabs button.on{color:#a78bfa;font-weight:bold}
+footer{text-align:center;padding:30px;color:#737b90}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.row .btn{padding:10px 12px;font-size:13px}.btn.on{background:#a78bfa;color:#111}
+select{width:100%;padding:14px;margin:8px 0;background:#252a39;border:1px solid #353b4e;border-radius:7px;color:#fff;font:inherit}
+.comment{background:#171b27;padding:10px;border-radius:7px;margin-top:8px;font-size:14px;overflow-wrap:anywhere}
+.over{position:fixed;inset:0;z-index:20;background:#090b12;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow:auto;text-align:center}
+.over[hidden]{display:none}.over .card{width:100%;margin-top:20px}
+.feed{max-width:480px;margin:0 auto}.post{margin-bottom:18px;background:#171b27}.post video{width:100%;height:62vh;object-fit:contain;background:#000;display:block}.post div{padding:12px}.post p{color:#969caf;font-size:13px;margin-top:6px}
+.stats{display:flex;justify-content:space-around;margin-top:18px;text-align:center}.stats b{display:block;font-size:20px}
+header .dots{background:none;color:#fff;font-size:28px;padding:0 10px}
+.menu{position:fixed;top:66px;right:10px;background:#252a39;border-radius:10px;z-index:15;display:flex;flex-direction:column;min-width:220px;box-shadow:0 8px 30px #000}.menu[hidden]{display:none}.menu button,.menu a{background:none;color:#fff;padding:14px;text-align:left;text-decoration:none;font:inherit}
+.av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#f472b6);display:inline-flex;align-items:center;justify-content:center;font-weight:bold;flex:none;object-fit:cover}.av.big{width:92px;height:92px;font-size:36px}
+.li{display:flex;gap:12px;align-items:center;padding:12px;background:#171b27;border-radius:10px;margin-bottom:8px;width:100%;color:#fff;text-align:left;overflow-wrap:anywhere}.li small{display:block;color:#969caf}
+.msg{padding:10px 14px;border-radius:14px;margin:8px 0;max-width:80%;width:fit-content;background:#252a39;overflow-wrap:anywhere;white-space:pre-wrap}.msg.me{margin-left:auto;background:#a78bfa;color:#111}
+.tabs button{font-size:11px}
+
+/* CINOVA V3 Weather & Creator upgrade */
+.weather-shell{max-width:1100px;margin:0 auto;padding:22px 5%;}
+.weather-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.weather-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
+.w-card,.creator-card{background:linear-gradient(145deg,#171d2c,#101521);border:1px solid #2b3448;border-radius:18px;padding:17px;box-shadow:0 12px 35px #0004}
+.w-hero{position:relative;overflow:hidden;min-height:240px;background:linear-gradient(140deg,#183a61,#29204c 65%,#101827)}
+.w-hero h3{font-size:15px;color:#d9e6ff}.w-temp{font-size:58px;font-weight:800;letter-spacing:-3px;margin:8px 0}.w-muted{color:#aab5c9;font-size:13px;line-height:1.6}
+.w-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:15px}.w-stat{background:#ffffff0c;border:1px solid #ffffff12;padding:10px;border-radius:12px}.w-stat b{display:block;font-size:18px;margin-top:4px}
+#villageMap{height:360px;border-radius:16px;overflow:hidden;border:1px solid #35415b;background:#182033}
+.map-hint{font-size:12px;color:#aab5c9;margin-top:8px}.forecast{display:grid;grid-template-columns:repeat(7,minmax(95px,1fr));gap:8px;overflow-x:auto;padding-bottom:5px}.day-card{min-width:95px;text-align:center;background:#ffffff0b;border:1px solid #ffffff12;border-radius:13px;padding:12px 8px}.day-card b{display:block;margin:7px 0}.alert-item{padding:12px;border-radius:12px;background:#ffffff0b;border:1px solid #ffffff12;margin-top:8px;font-size:13px;line-height:1.5}.alert-item.warn{border-color:#b97736}.alert-item.good{border-color:#3b8c70}
+.sun-track{height:94px;position:relative;margin-top:10px;border-bottom:1px solid #ffffff55;background:linear-gradient(180deg,#ffffff08,transparent);border-radius:12px 12px 0 0;overflow:hidden}.sun-arc{position:absolute;left:8%;right:8%;top:13px;height:95px;border:1px dashed #ffffff55;border-bottom:0;border-radius:150px 150px 0 0}.sun-ball{position:absolute;width:24px;height:24px;border-radius:50%;background:#ffd66b;box-shadow:0 0 28px #ffbf45;top:30px;left:50%;transform:translateX(-50%)}
+.weather-effects{position:absolute;inset:0;pointer-events:none;opacity:.55;overflow:hidden}.weather-effects.rain:before,.weather-effects.snow:before{content:"";position:absolute;inset:-20%;background-image:repeating-linear-gradient(105deg,transparent 0 17px,#bfe8ff99 18px 19px,transparent 20px 34px);animation:weatherFall .65s linear infinite}.weather-effects.snow:before{background-image:radial-gradient(#fff 1.5px,transparent 2px);background-size:34px 34px;animation:weatherFall 5s linear infinite}.weather-effects.thunder:after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:flash 5s infinite}.weather-effects.cloud:before{content:"☁";font-size:100px;color:#dce7f5;position:absolute;right:12%;top:8%;opacity:.35;animation:cloudDrift 18s linear infinite}
+@keyframes weatherFall{to{transform:translateY(35px)}}@keyframes flash{0%,92%,96%,100%{opacity:0}93%,95%{opacity:.55}}@keyframes cloudDrift{50%{transform:translateX(-45px)}}
+.creator-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.creator-value{font-size:28px;font-weight:800;margin-top:8px}.feed .post{position:relative;overflow:hidden;border-radius:14px}.feed .post video{height:min(72vh,680px);object-fit:cover}.feed .post .action-rail{position:absolute;right:10px;bottom:105px;display:flex;flex-direction:column;gap:13px;z-index:3}.feed .post .action-rail button{width:48px;height:48px;border-radius:50%;background:#080b12b8;color:#fff;border:1px solid #ffffff40;font-size:21px;backdrop-filter:blur(8px)}.feed .post .action-rail button small{display:block;font-size:9px}.feed .post .post-caption{padding-right:66px}.more-pop{position:absolute;right:64px;bottom:100px;z-index:5;background:#171d2b;border:1px solid #46506a;border-radius:12px;min-width:150px;box-shadow:0 10px 30px #0009}.more-pop button{display:block;width:100%;text-align:left;background:none;color:#fff;padding:12px;border-bottom:1px solid #ffffff12}.weather-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.weather-controls input{max-width:150px}.mini-note{font-size:11px;color:#93a0b8;line-height:1.5}
+@media(max-width:760px){.weather-grid{grid-template-columns:1fr}.w-temp{font-size:50px}#villageMap{height:300px}.creator-grid{grid-template-columns:1fr 1fr}.weather-shell{padding-left:4%;padding-right:4%}}
+
+</style>
+<link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+</head>
+<body>
+<div class="over" id="splash"><svg viewBox="0 0 48 48" width="120" heist="120" aria-hidden="true"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><rect width="48" heist="48" rx="13" fill="url(#s)"/><path d="M33 15a13 13 0 1 0 0 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 18v12l11-6z" fill="#fff"/></svg><div class="logo" style="margin-top:18px;font-size:38px">CINO<span>VA</span></div></div>
+
+<div class="over" id="login" hidden><svg viewBox="0 0 48 48" width="72" heilt="72" aria-hidden="true"><defs><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><rect width="48" heilt="48" rx="13" fill="url(#l)"/><path d="M33 15a13 13 0 1 0 0 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 18v12l11-6z" fill="#fff"/></svg>
+<form class="card" onsubmit="submitAuth(event)">
+<h2 id="authTitle">Log in</h2>
+<input id="name" placeholder="Your name" maxlength="40" hidden>
+<input id="email" type="email" placeholder="Email" required autocomplete="email">
+<input id="password" type="password" placeholder="Password (8+ characters)" minlength="8" required>
+<label class="note" id="agreeRow" hidden><input id="agree" type="checkbox" style="width:auto"> I am 13 or older and accept the Privacy Policy and Community Rules</label>
+<button class="btn primary full" id="authBtn">Log in</button>
+<p class="note" id="authMessage"></p>
+<button type="button" class="btn secondary full" id="switchBtn" onclick="switchMode()">Create new account</button>
+<button type="button" class="btn secondary full" onclick="$('login').hidden=true">Watch without account</button>
+<button type="button" class="btn secondary full" onclick="$('login').hidden=true;showPage('policy')">Privacy Policy &amp; Rules</button>
+</form></div>
+
+<header><div class="logo" style="display:flex;align-items:center;gap:10px"><svg viewBox="0 0 48 48" width="36" heiht="36" aria-hidden="true"><defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><rect width="48" heiht="48" rx="13" fill="url(#h)"/><path d="M33 15a13 13 0 1 0 0 18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 18v12l11-6z" fill="#fff"/></svg><div>CINO<span>VA</span></div></div><button class="dots" aria-label="Menu" onclick="$('menu').hidden=!$('menu').hidden">⋮</button></header>
+<div class="menu" id="menu" hidden>
+<button onclick="openProfile(me)">👤 <span data-i="myprofile"></span></button>
+<button onclick="newAccount()">➕ <span data-i="newaccount"></span></button>
+<button onclick="showPage('policy')">📜 <span data-i="policies"></span></button>
+<button onclick="showPage('help')">❓ <span data-i="help"></span></button>
+<a href="https://wa.me/923101526926" target="_blank" rel="noopener">📞 <span data-i="contact"></span> (WhatsApp)<br>+92 310 1526926</a>
+</div>
+
+<main id="home" class="page active"><div class="feed" id="feed"></div></main>
+
+<section id="movies" class="page">
+<h2>Explore CINOVA</h2>
+<input id="search" placeholder="Search title or #hashtag..." oninput="renderList()">
+<div class="row"><button class="btn secondary" id="favFilter" onclick="toggleFav()">★ My Favorites</button></div>
+<div class="movies" id="allMovies"></div>
+</section>
+
+<section id="upload" class="page"><div class="card">
+<h2>Upload Your Video</h2>
+<input id="videoTitle" placeholder="Video Title" maxlength="80">
+<textarea id="videoDescription" placeholder="Video Description" maxlength="300"></textarea>
+<input id="videoTags" placeholder="#hashtags" maxlength="100">
+<input id="videoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+<label class="note"><input id="rights" type="checkbox" style="width:auto"> This is my video (or I have permission) and it follows the rules</label>
+<button class="btn primary full" id="uploadBtn" onclick="uploadVideo()">UPLOAD VIDEO</button>
+<p class="note">Max 50 MB. Everyone can see your video.</p>
+<p class="note" id="uploadMessage"></p>
+</div></section>
+
+<section id="profile" class="page" style="position:relative">
+<button id="pDots" aria-label="Menu" style="position:absolute;right:0;top:0;background:none;color:#fff;font-size:28px;padding:0 12px" hidden onclick="$('pMenu').hidden=!$('pMenu').hidden">⋮</button>
+<div class="menu" id="pMenu" hidden style="position:absolute;top:36px;right:0">
+<button onclick="showPage('settings')">⚙️ <span data-i="settings"></span></button>
+<button onclick="showPage('privacy')">🔒 <span data-i="privacy"></span></button>
+<button onclick="openLang()">🌐 <span data-i="language"></span></button>
+<button onclick="showPage('help')">❓ <span data-i="help"></span></button>
+<button onclick="showPage('support')">💬 <span data-i="support"></span></button>
+<button onclick="showPage('about')">ℹ️ <span data-i="about"></span></button>
+<button onclick="doLogout()">🚪 <span data-i="logout"></span></button>
+</div>
+<div id="pHead" style="text-align:center"></div>
+<div class="stats"><div><b id="sFollowers">0</b><span data-i="followers">Followers</span></div><div><b id="sFollowing">0</b><span data-i="followingL">Following</span></div><div><b id="sLikes">0</b><span data-i="likes">Likes</span></div></div>
+<div class="row" style="justify-content:center" id="pActions"></div>
+<div class="card" id="editBox" hidden>
+<h3>Edit profile</h3>
+<input id="editName" maxlength="40" placeholder="Name">
+<input id="editBio" maxlength="160" placeholder="About you">
+<label class="note">Profile picture<input id="editPhoto" type="file" accept="image/*"></label>
+<button class="btn primary full" onclick="saveProfile()">Save</button>
+<p class="note" id="editMessage"></p>
+</div>
+<div class="movies" id="pVideos" style="margin-top:15px"></div>
+</section>
+
+<section id="alerts" class="page"><h2>Notifications</h2><div id="alertList"></div></section>
+<section id="chats" class="page"><h2>Messages</h2><div id="chatList"></div></section>
+<section id="chat" class="page"><h2 id="chatName"></h2><div id="chatLog"></div>
+<input id="chatText" maxlength="1000" placeholder="Write a message..."><button class="btn primary full" onclick="sendMessage()">Send</button><p class="note" id="chatMessage"></p></section>
+<section id="help" class="page"><div class="card" style="line-height:1.8"><h2>Help</h2>
+<p><b>Upload:</b> tap Upload, choose a video (max 50 MB), add a title.</p>
+<p><b>Message someone:</b> open their profile and tap Message.</p>
+<p><b>Problem with a video:</b> tap Report under it. To stop someone messaging you, open their profile and tap Block.</p>
+<p><b>Forgot password or other problem:</b> contact the owner on <a style="color:#b9a3ff" href="https://wa.me/923101526926">WhatsApp</a>.</p></div></section>
+
+<section id="settings" class="page"><div class="card"><h2 data-i="settings"></h2>
+<button class="btn primary full" onclick="editProfile()">📷 <span data-i="edit"></span></button>
+<p class="note">You can change your profile picture, name and bio at any time.</p>
+<button class="btn secondary full" onclick="openLang()">🌐 <span data-i="language"></span></button>
+<button class="btn secondary full" onclick="doLogout()">🚪 <span data-i="logout"></span></button>
+</div></section>
+<section id="privacy" class="page"><div class="card" style="line-height:1.8"><h2 data-i="privacy"></h2>
+<p>Your name, picture, bio, videos, likes, comments and follows are public. Favorites are private. Messages can be read only by you and the other person (and by the owner if needed for safety). You can block anyone from their profile.</p>
+<button class="btn secondary full" onclick="showPage('policy')">📜 <span data-i="policies"></span></button></div></section>
+<section id="language" class="page"><div class="card"><h2 data-i="choose"></h2><div id="langList"></div>
+<p class="note">Only the menus and buttons are translated. Videos, comments and the policies stay in their original language.</p></div></section>
+<section id="support" class="page"><div class="card" style="line-height:1.8"><h2 data-i="support"></h2>
+<p>Need help, found a problem, or want to report someone? Message the owner on WhatsApp:</p>
+<a class="btn primary full" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/923101526926" target="_blank" rel="noopener">WhatsApp +92 310 1526926</a></div></section>
+<section id="about" class="page"><div class="card" style="line-height:1.8"><h2 data-i="about"></h2>
+<p><b>CINOVA</b> is a free video-sharing app where anyone can upload and watch videos. Version 3 · Village Weather World (December 2026).</p></div></section>
+
+<section id="policy" class="page"><div class="card" style="line-height:1.8">
+<h2>Privacy Policy</h2>
+<p>CINOVA is a new app in testing. Last updated: 17 December 2026. By creating an account you agree to the rules below.</p>
+<h3>What we store</h3>
+<p>Your name, email, the videos you upload and their details, and your profile picture and bio, your likes, views, comments, follows, favorites, reports, notifications and private messages. Passwords are handled by Supabase, our database provider. The website is hosted on GitHub Pages.</p>
+<h3>Who can see it</h3>
+<p>Everyone on the internet can see your name, videos, comments, likes, views and follows. Favorites are private in the app. Messages are shown only to the sender and receiver, but the app owner can access them in the database when needed for safety. The app owner can access stored data.</p>
+<h3>Deleting</h3>
+<p>You can delete your own videos and comments. To delete your account, ask the app owner.</p>
+<h2 style="margin-top:25px">Community Rules (Strict)</h2>
+<ol style="padding-left:20px">
+<li><b>No hate between countries.</b> No videos or comments that insult or wish harm on any country or its people, such as "Death to ..." slogans, or that try to set one country against another.</li>
+<li><b>No fake accounts.</b> Never create an account pretending to be someone else, whether a boy, a girl or anyone. Do not use another person's name, photo or video without permission.</li>
+<li><b>No obscene content.</b> No sexual or vulgar videos, pictures or comments.</li>
+<li><b>No false news or misinformation.</b> Do not share rumours or misleading claims.</li>
+<li>No violence, threats, bullying or hate based on religion, ethnicity or gender.</li>
+<li>Do not share anyone's private information.</li>
+<li>Upload only videos you own or have permission to use.</li>
+<li>No scams or fraud.</li>
+</ol>
+<h3>What happens if you break the rules</h3>
+<p>The app owner may remove your content and block your account without warning. Serious cases, such as impersonation, threats or illegal content, may be reported to the police or cybercrime authorities.</p>
+<p>Use the Report button under a video to tell us about a problem.</p>
+</div></section>
+
+<section id="watch" class="page">
+<h2 id="watchTitle"></h2>
+<button class="li" id="ownerBtn"></button>
+<video id="videoPlayer" class="player" controls playsinline></video>
+<p id="watchDescription" style="color:#aaa;margin:15px 0"></p>
+<p id="viewLine" class="note"></p>
+<div class="row">
+<button class="btn secondary" id="likeBtn"></button>
+<button class="btn secondary" id="followBtn"></button>
+<button class="btn secondary" id="favBtn"></button>
+<button class="btn secondary" onclick="share()">↗ Share</button>
+<button class="btn secondary" onclick="download()">⬇ Download</button>
+<button class="btn secondary" id="reportBtn" onclick="report()">⚑ Report</button>
+<button class="btn secondary" id="deleteBtn">Delete</button>
+</div>
+<p class="note" id="actionMessage"></p>
+<input id="shareLink" readonly hidden>
+<h3>Comments</h3>
+<input id="commentText" placeholder="Write a comment..." maxlength="300">
+<button class="btn primary" onclick="addComment()">Post</button>
+<div id="comments" style="margin-bottom:20px"></div>
+<button class="btn secondary" onclick="showPage('movies')">Back</button>
+</section>
+
+
+<section id="weather" class="page">
+ <div class="weather-shell">
+  <div class="weather-top"><div><div class="logo" style="font-size:21px">CINO<span>VA</span> WEATHER</div><p class="w-muted">3D Village Weather World · Swat, Pakistan</p></div><button class="btn secondary" onclick="loadVillageWeather()">↻ Refresh</button></div>
+  <div class="weather-grid">
+   <div class="w-card w-hero"><div class="weather-effects" id="weatherEffects"></div><h3 id="villageName">My Village · Chail Valley</h3><div class="w-temp" id="currentTemp">--°</div><div id="currentSummary">موسم کا ڈیٹا لوڈ ہو رہا ہے…</div><div class="w-muted" id="weatherUpdated">Live forecast loading</div><div class="w-stats"><div class="w-stat">Feels like<b id="feelsLike">--°</b></div><div class="w-stat">Humidity<b id="humidity">--%</b></div><div class="w-stat">Wind<b id="windSpeed">-- km/h</b></div><div class="w-stat">Rain chance<b id="rainChance">--%</b></div></div></div>
+   <div class="w-card"><h3>☀️ Sun Journey</h3><p class="w-muted">Sunrise to sunset · local Pakistan time</p><div class="sun-track"><div class="sun-arc"></div><div class="sun-ball" id="sunBall"></div></div><div class="row" style="justify-content:space-between"><span class="w-muted">Sunrise <b id="sunrise">--:--</b></span><span class="w-muted">Sunset <b id="sunset">--:--</b></span></div><div class="w-stats"><div class="w-stat">UV Index<b id="uvIndex">--</b></div><div class="w-stat">Sun angle<b id="sunAngle">--°</b></div><div class="w-stat">Elevation<b id="villageElevation">-- m</b></div><div class="w-stat">Visibility<b id="visibility">-- km</b></div></div></div>
+  </div>
+  <div class="w-card" style="margin-top:14px"><div class="weather-top"><div><h3>🗺️ 3D Live Village Map</h3><p class="w-muted">Chail · Bishgram · Banda · Madyan valley reference</p></div><button class="btn secondary" onclick="resetVillageMap()">Reset map</button></div><div id="villageMap"></div><p class="map-hint">نقشے پر ٹیپ کرکے گاؤں کا پن درست جگہ منتقل کیا جا سکتا ہے۔ ابتدائی پن Chail کے عمومی مقام پر ہے، حتمی گاؤں کے گھر/محلے کا پن نہیں۔</p><div class="weather-controls"><button class="btn secondary" onclick="setMapMode('terrain')">3D Terrain</button><button class="btn secondary" onclick="setMapMode('street')">Street</button><button class="btn secondary" onclick="useDeviceLocation()">Use device location</button></div><div class="mini-note">3D elevation tiles and map imagery are supplied by external map services. Satellite imagery may require a separate licensed tile provider.</div></div>
+  <div class="w-card" style="margin-top:14px"><h3>📅 7-Day Forecast</h3><p class="w-muted">Temperature · precipitation · wind</p><div class="forecast" id="forecastDays"><div class="day-card">Loading…</div></div></div>
+  <div class="w-card" style="margin-top:14px"><h3>⚠️ Village Weather Alerts</h3><div id="weatherAlerts"><div class="alert-item">Forecast alerts are loading…</div></div></div>
+  <div class="w-card" style="margin-top:14px"><h3>🏔️ Geographic Information</h3><div class="w-stats"><div class="w-stat">Area<b>Chail Valley, Swat</b></div><div class="w-stat">Coordinates<b id="villageCoords">35.1424, 72.5782*</b></div><div class="w-stat">Sea distance<b id="seaDistance">Not verified</b></div><div class="w-stat">Nearby peaks<b>Hindu Kush foothills</b></div></div><p class="mini-note">*Approximate valley reference coordinate, not the exact Google Maps pin. Sea distance and peak distances are not displayed as exact values until verified against a geographic dataset. Weather is a model forecast, not an emergency-warning service.</p></div>
+ </div>
+</section>
+<section id="creator" class="page"><div class="weather-shell"><div class="weather-top"><div><div class="logo" style="font-size:21px">CINO<span>VA</span> CREATOR</div><p class="w-muted">Creator analytics preview</p></div><badge class="badge" style="display:none">Preview</badge></div><div class="creator-grid"><div class="creator-card"><div class="w-muted">Your uploaded videos</div><div class="creator-value" id="creatorVideos">0</div></div><div class="creator-card"><div class="w-muted">Total views</div><div class="creator-value" id="creatorViews">0</div></div><div class="creator-card"><div class="w-muted">Total likes</div><div class="creator-value" id="creatorLikes">0</div></div><div class="creator-card"><div class="w-muted">Estimated earnings</div><div class="creator-value">Not enabled</div></div></div><div class="w-card" style="margin-top:14px"><h3>Monetization status</h3><p class="w-muted" style="margin-top:8px">یہ ابھی Analytics Preview ہے۔ حقیقی کمائی، ادائیگی، eligibility اور creator balances کے لیے محفوظ server-side database tables، واضح earning rules، fraud checks اور قانونی/ادائیگی کی شرائط درکار ہوں گی۔ اس صفحے پر کوئی حقیقی رقم جمع یا ادا نہیں ہوتی۔</p><div class="alert-item">Status: Setup required · No payouts enabled</div></div></div></section>
+
+<footer>CINOVA © 2026</footer>
+
+<nav class="tabs">
+<button data-p="home" class="on" data-i="home" onclick="showPage('home')">Home</button>
+<button data-p="movies" data-i="movies" onclick="showPage('movies')">Movies</button>
+<button data-p="upload" data-i="upload" onclick="showPage('upload')">Upload</button>
+<button data-p="weather" onclick="openWeatherPage()">Weather</button>
+<button data-p="creator" onclick="openCreatorPage()">Creator</button>
+<button data-p="alerts" id="alertTab" onclick="openAlerts()">Alerts</button>
+<button data-p="chats" id="chatTab" onclick="openChats()">Messages</button>
+<button data-p="profile" data-i="profile" onclick="openProfile(me)">Profile</button>
+</nav>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const APP='https://hu7821442-png.github.io/cinova/';
+let sb=null,me=null,myName='',videos=[],favs=new Set(),favOnly=false,current=null,signup=false,feedKey=null;
+const short=n=>{const u=['','K','M','B','T'];let i=0;while(n>=1000&&i<4){n/=1000;i++}return Math.floor(n*10)/10+u[i]};
+const fileUrl=v=>sb.storage.from('videos').getPublicUrl(v.path).data.publicUrl;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+const info=v=>[short(v.views)+' views','👍 '+short(v.likes),v.owner_name,v.tags].filter(Boolean).join(' · ');
+const ok=r=>{if(r.error)throw r.error;return r};
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===id));
+ if(id!=='watch')$('videoPlayer').pause();
+ if(id!=='home')document.querySelectorAll('#feed video').forEach(v=>v.pause());
+ $('menu').hidden=true;$('pMenu').hidden=true;if(id!=='chat')chatWith=null;
+ window.scrollTo(0,0);
+}
+function needLogin(){if(me)return false;$('login').hidden=false;return true}
+
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.intersectionRatio>=.6&&$('home').classList.contains('active'))e.target.play().catch(()=>{});else e.target.pause()}),{threshold:[0,.6]});
+function renderFeed(){
+ const key=videos.map(v=>v.id).join();
+ if(key!==feedKey){
+  feedKey=key;seen.disconnect();
+  $('feed').replaceChildren(...videos.map(m=>{
+   const box=el('div','post'),v=el('video'),d=el('div'),p=el('p'),b=el('button','btn secondary full','Like · Comment · Share'),who=el('button','li');
+   who.append(el('span','av',(m.owner_name||'U').slice(0,1).toUpperCase()),el('b','',m.owner_name));who.dataset.owner=m.owner;who.onclick=()=>openProfile(m.owner);
+   v.src=fileUrl(m);v.muted=v.loop=v.playsInline=v.controls=true;v.preload='metadata';
+   v.onplay=()=>addView(m);
+   p.dataset.id=m.id;b.onclick=()=>watch(m.id);b.hidden=true;
+   const caption=el('div','post-caption');caption.append(el('h3','',m.title),p);
+   const rail=el('div','action-rail');
+   const action=(symbol,label,fn)=>{const x=el('button','',symbol);x.type='button';x.setAttribute('aria-label',label);x.title=label;x.append(el('small','',label));x.onclick=fn;rail.append(x);return x};
+   action('♥','Like',async()=>{await watch(m.id);if(!$('likeBtn').classList.contains('on'))$('likeBtn').click()});
+   action('💬','Comment',async()=>{await watch(m.id);$('commentText').focus()});
+   action('★','Favorite',async()=>{await watch(m.id);if(!favs.has(m.id))$('favBtn').click()});
+   action('↗','Share',async()=>{await watch(m.id);share()});
+   action('＋','Follow',async()=>{await watch(m.id);if(m.owner!==me&&!$('followBtn').classList.contains('on'))$('followBtn').click()});
+   const more=action('⋯','More',()=>{let menu=box.querySelector('.more-pop');if(menu){menu.remove();return}menu=el('div','more-pop');const opt=(label,fn)=>{const q=el('button','',label);q.onclick=()=>{menu.remove();fn()};menu.append(q)};opt('Download video',async()=>{await watch(m.id);download()});opt('Copy video link',()=>{const link=APP+'?v='+m.id;if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>$('actionMessage').textContent='Link copied.').catch(()=>prompt('Copy this link',link));else prompt('Copy this link',link)});opt('Report video',async()=>{await watch(m.id);report()});box.append(menu)});
+   d.append(who,caption,b);box.append(v,d,rail);seen.observe(v);return box;
+  }));
+  if(!videos.length)$('feed').append(el('p','note','No videos yet. Be the first to upload!'));
+ }
+ $('feed').querySelectorAll('p[data-id]').forEach(p=>{const m=videos.find(x=>x.id===p.dataset.id);if(m)p.textContent=info(m)});
+}
+async function paintFaces(){
+ await getPeople(videos.map(v=>v.owner));
+ $('feed').querySelectorAll('[data-owner]').forEach(b=>b.firstChild.replaceWith(avatar(b.dataset.owner)));
+}
+function renderList(){
+ const q=$('search').value.toLowerCase();
+ $('allMovies').replaceChildren(...videos.filter(v=>(!favOnly||favs.has(v.id))&&(v.title+' '+v.tags).toLowerCase().includes(q)).map(m=>{
+  const b=el('button','movie'),v=el('video'),d=el('div');
+  v.src=fileUrl(m)+'#t=0.5';v.muted=v.playsInline=true;v.preload='metadata';v.style.cssText='width:100%;height:170px;object-fit:cover';
+  d.append(el('h3','',m.title),el('p','',info(m)));b.append(v,d);b.onclick=()=>watch(m.id);return b;
+ }));
+}
+function toggleFav(){if(needLogin())return;favOnly=!favOnly;$('favFilter').classList.toggle('on',favOnly);renderList()}
+async function load(){
+ try{
+  videos=ok(await sb.from('video_feed').select('*').order('created_at',{ascending:false}).limit(100)).data;
+  favs=new Set(me?ok(await sb.from('favorites').select('video_id')).data.map(x=>x.video_id):[]);
+  renderFeed();renderList();await paintFaces();badges();
+ }catch(e){$('feed').replaceChildren(el('p','note','Could not connect to the server: '+e.message))}
+}
+const viewed=new Set();
+async function addView(m){
+ if(!me||viewed.has(m.id))return;viewed.add(m.id);
+ const r=await sb.from('views').insert({video_id:m.id});
+ if(!r.error){m.views++;renderFeed();if(current===m)$('viewLine').textContent=short(m.views)+' views'}
+}
+
+async function watch(id){
+ const m=videos.find(v=>v.id===id);if(!m)return;current=m;
+ $('actionMessage').textContent='';$('commentText').value='';$('shareLink').hidden=true;
+ $('watchTitle').textContent=m.title;$('watchDescription').textContent=m.description+' '+m.tags;
+ const p=$('videoPlayer');p.src=fileUrl(m);p.onplay=()=>addView(m);
+ showPage('watch');$('comments').replaceChildren();
+ $('ownerBtn').replaceChildren(el('b','',m.owner_name+' ›'));$('ownerBtn').onclick=()=>openProfile(m.owner);
+ paint(false,false);
+ await Promise.all([refresh(m),comments(m)]);
+}
+function paint(liked,following){
+ const m=current;
+ $('viewLine').textContent=short(m.views)+' views';
+ $('likeBtn').textContent='👍 Like '+short(m.likes);$('likeBtn').classList.toggle('on',liked);
+ $('favBtn').textContent=favs.has(m.id)?'★ Favorited':'☆ Favorite';
+ $('followBtn').textContent=following?'✓ Following':'+ Follow';$('followBtn').hidden=m.owner===me;
+ $('deleteBtn').hidden=m.owner!==me;$('reportBtn').hidden=m.owner===me;$('deleteBtn').textContent='Delete';
+ $('likeBtn').onclick=()=>toggle('likes',{video_id:m.id,user_id:me},liked,m);
+ $('followBtn').onclick=()=>toggle('follows',{follower:me,following:m.owner},following,m);
+ $('favBtn').onclick=()=>toggle('favorites',{video_id:m.id,user_id:me},favs.has(m.id),m);
+ $('deleteBtn').onclick=async()=>{
+  if($('deleteBtn').textContent==='Delete'){$('deleteBtn').textContent='Tap again to delete';return}
+  try{ok(await sb.storage.from('videos').remove([m.path]));ok(await sb.from('videos').delete().eq('id',m.id));await load();showPage('home')}
+  catch(e){$('actionMessage').textContent='Could not delete: '+e.message}
+ };
+}
+async function refresh(m){
+ const mine=async(t,match)=>me?ok(await sb.from(t).select('*').match(match)).data.length>0:false;
+ try{
+  const row=ok(await sb.from('video_feed').select('likes,views').eq('id',m.id).single()).data;Object.assign(m,row);
+  const liked=await mine('likes',{video_id:m.id,user_id:me}),following=await mine('follows',{follower:me,following:m.owner});
+  if(current===m)paint(liked,following);renderFeed();
+ }catch(e){$('actionMessage').textContent=e.message}
+}
+let busy=false;
+async function toggle(table,row,on,m){
+ if(needLogin()||busy)return;busy=true;
+ try{
+  ok(on?await sb.from(table).delete().match(row):await sb.from(table).insert(row));
+  if(table==='favorites'){on?favs.delete(m.id):favs.add(m.id);renderList()}
+  await refresh(m);
+ }catch(e){$('actionMessage').textContent='Could not save: '+e.message}
+ busy=false;
+}
+async function comments(m){
+ const r=await sb.from('comments').select('id,body,user_id,profiles(name)').eq('video_id',m.id).order('created_at',{ascending:false}).limit(100);
+ if(current!==m||r.error)return;
+ $('comments').replaceChildren(...r.data.map(c=>{
+  const d=el('div','comment',(c.profiles?.name||'User')+': '+c.body);
+  if(c.user_id===me){const x=el('button','btn secondary','Delete');x.style.cssText='display:block;margin-top:6px;padding:5px 10px';x.onclick=async()=>{await sb.from('comments').delete().eq('id',c.id);comments(m)};d.append(x)}
+  return d;
+ }));
+}
+async function addComment(){
+ const body=$('commentText').value.trim();if(!body||needLogin())return;
+ const r=await sb.from('comments').insert({video_id:current.id,body});
+ if(r.error){$('actionMessage').textContent=r.error.message;return}
+ $('commentText').value='';comments(current);
+}
+async function share(){
+ const link=APP+'?v='+current.id;$('shareLink').value=link;$('shareLink').hidden=false;
+ try{if(navigator.share)await navigator.share({title:current.title,url:link});else{await navigator.clipboard.writeText(link);$('actionMessage').textContent='Link copied.'}}catch(e){}
+}
+async function download(){
+ $('actionMessage').textContent='Preparing download...';
+ try{
+  const blob=ok(await sb.storage.from('videos').download(current.path)).data;
+  const a=el('a');a.href=URL.createObjectURL(blob);a.download=current.path.split('/').pop();a.click();
+  $('actionMessage').textContent='Download started.';
+ }catch(e){$('actionMessage').textContent='Download failed: '+e.message}
+}
+async function report(){
+ if(needLogin())return;
+ const r=await sb.from('reports').insert({video_id:current.id});
+ $('actionMessage').textContent=!r.error||r.error.code==='23505'?'Reported. Thank you.':r.error.message;
+}
+async function uploadVideo(){
+ if(needLogin())return;
+ const title=$('videoTitle').value.trim(),file=$('videoFile').files[0],msg=$('uploadMessage'),btn=$('uploadBtn');
+ if(!title||!file){msg.textContent='Enter a title and select a video.';return}
+ if(!$('rights').checked){msg.textContent='Please tick the box about your rights.';return}
+ if(file.size>50*1024*1024){msg.textContent='Maximum file size is 50 MB.';return}
+ btn.disabled=true;msg.textContent='Uploading, please wait...';
+ const ext={'video/webm':'webm','video/quicktime':'mov'}[file.type]||'mp4';
+ const path=me+'/'+Date.now()+'.'+ext;
+ try{
+  ok(await sb.storage.from('videos').upload(path,file,{contentType:file.type}));
+  const tags=$('videoTags').value.split(/[\s,#]+/).filter(Boolean).map(t=>'#'+t).join(' ').slice(0,150);
+  const r=await sb.from('videos').insert({path,title,description:$('videoDescription').value.trim(),tags});
+  if(r.error){await sb.storage.from('videos').remove([path]);throw r.error}
+  $('videoTitle').value=$('videoDescription').value=$('videoTags').value=$('videoFile').value='';
+  msg.textContent='Video uploaded!';await load();
+ }catch(e){msg.textContent='Upload failed: '+e.message}
+ btn.disabled=false;
+}
+const people={};
+async function getPeople(ids){
+ const need=[...new Set(ids)].filter(i=>i&&!people[i]);
+ if(need.length){const r=await sb.from('profiles').select('*').in('id',need);(r.data||[]).forEach(p=>people[p.id]=p)}
+}
+const nameOf=id=>people[id]?.name||'User';
+function avatar(id,big){
+ const p=people[id];
+ if(p?.avatar){const i=el('img','av'+(big?' big':''));i.alt='';i.src=sb.storage.from('avatars').getPublicUrl(p.avatar).data.publicUrl;return i}
+ return el('span','av'+(big?' big':''),nameOf(id).slice(0,1).toUpperCase());
+}
+function line(id,text,go){const b=el('button','li'),s=el('span');s.append(el('b','',nameOf(id)),el('small','',text));b.append(avatar(id),s);b.onclick=go;return b}
+let profileId=null;
+async function openProfile(id){
+ $('menu').hidden=true;if(needLogin()&&!id)return;id=id||me;if(!id)return;
+ profileId=id;showPage('profile');delete people[id];$('pDots').hidden=id!==me;
+ $('pHead').replaceChildren();$('pActions').replaceChildren();$('pVideos').replaceChildren();$('editBox').hidden=true;
+ await getPeople([id]);
+ const count=async col=>short((await sb.from('follows').select('*',{count:'exact',head:true}).eq(col,id)).count||0);
+ const [followers,following,vids,mine,blocked]=await Promise.all([count('following'),count('follower'),
+  sb.from('video_feed').select('*').eq('owner',id).order('created_at',{ascending:false}),
+  me&&id!==me?sb.from('follows').select('*').match({follower:me,following:id}):null,
+  me&&id!==me?sb.from('blocks').select('*').match({blocker:me,blocked:id}):null]);
+ if(profileId!==id)return;
+ const list=vids.data||[],h2=el('h2','',nameOf(id));h2.style.margin='10px 0';
+ $('pHead').replaceChildren(avatar(id,true),h2,el('p','note',people[id]?.bio||''));
+ $('sFollowers').textContent=followers;$('sFollowing').textContent=following;
+ $('sLikes').textContent=short(list.reduce((n,v)=>n+v.likes,0));
+ const btn=(text,go,cls)=>{const b=el('button','btn '+(cls||'secondary'),text);b.onclick=go;$('pActions').append(b)};
+ if(id===me){
+  btn(t('edit'),()=>{$('editBox').hidden=!$('editBox').hidden;$('editName').value=nameOf(id);$('editBio').value=people[id]?.bio||''});
+ }else{
+  const f=!!mine?.data?.length,bl=!!blocked?.data?.length,change=async(table,on,row)=>{if(needLogin())return;await (on?sb.from(table).delete().match(row):sb.from(table).insert(row));openProfile(id)};
+  btn(f?'✓ '+t('following'):'+ '+t('follow'),()=>change('follows',f,{follower:me,following:id}),'primary');
+  btn(t('message'),()=>openChat(id));
+  btn(bl?t('unblock'):t('block'),()=>change('blocks',bl,{blocker:me,blocked:id}));
+ }
+ list.forEach(v=>{if(!videos.some(x=>x.id===v.id))videos.push(v)});
+ $('pVideos').replaceChildren(...list.map(m=>{const b=el('button','movie'),v=el('video'),d=el('div');v.src=fileUrl(m)+'#t=0.5';v.muted=v.playsInline=true;v.preload='metadata';v.style.cssText='width:100%;height:170px;object-fit:cover';d.append(el('h3','',m.title),el('p','',short(m.views)+' views'));b.append(v,d);b.onclick=()=>watch(m.id);return b}));
+}
+function smallJpeg(file){return new Promise((done,fail)=>{const i=new Image();i.onload=()=>{const c=el('canvas'),s=Math.min(i.width,i.height);c.width=c.height=256;c.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,256,256);c.toBlob(b=>b?done(b):fail(new Error('Bad picture')),'image/jpeg',.85)};i.onerror=()=>fail(new Error('Could not read this picture'));i.src=URL.createObjectURL(file)})}
+async function saveProfile(){
+ const msg=$('editMessage'),name=$('editName').value.trim(),file=$('editPhoto').files[0];
+ if(!name){msg.textContent='Enter your name.';return}
+ msg.textContent='Saving...';
+ try{
+  const change={name,bio:$('editBio').value.trim()};
+  if(file){const path=me+'/'+Date.now()+'.jpg';ok(await sb.storage.from('avatars').upload(path,await smallJpeg(file),{contentType:'image/jpeg'}));change.avatar=path}
+  ok(await sb.from('profiles').update(change).eq('id',me));
+  msg.textContent='';$('editPhoto').value='';myName=name;await load();openProfile(me);
+ }catch(e){msg.textContent='Could not save: '+e.message}
+}
+async function openAlerts(){
+ if(needLogin())return;showPage('alerts');
+ const r=await sb.from('notifications').select('*').order('id',{ascending:false}).limit(50);
+ if(r.error){$('alertList').replaceChildren(el('p','note',r.error.message));return}
+ await getPeople(r.data.map(n=>n.actor));
+ const words={likes:'liked your video',comments:'commented on your video',follows:'started following you'};
+ $('alertList').replaceChildren(...r.data.map(n=>line(n.actor,(n.seen?'':'• ')+words[n.kind]+' · '+new Date(n.created_at).toLocaleString(),()=>n.video_id&&videos.some(v=>v.id===n.video_id)?watch(n.video_id):openProfile(n.actor))));
+ if(!r.data.length)$('alertList').append(el('p','note','No notifications yet.'));
+ await sb.from('notifications').update({seen:true}).eq('user_id',me).eq('seen',false);badges();
+}
+async function openChats(){
+ if(needLogin())return;showPage('chats');
+ const r=await sb.from('messages').select('*').order('id',{ascending:false}).limit(300);
+ if(r.error){$('chatList').replaceChildren(el('p','note',r.error.message));return}
+ const last=new Map();r.data.forEach(m=>{const o=m.sender===me?m.recipient:m.sender;if(!last.has(o))last.set(o,m)});
+ await getPeople([...last.keys()]);
+ $('chatList').replaceChildren(...[...last].map(([o,m])=>line(o,(m.recipient===me&&!m.seen?'• ':'')+m.body.slice(0,60),()=>openChat(o))));
+ if(!last.size)$('chatList').append(el('p','note','No messages yet. Open someone’s profile and tap Message.'));
+}
+let chatWith=null,chatKey='';
+async function openChat(id){
+ if(needLogin())return;await getPeople([id]);showPage('chat');chatWith=id;chatKey='';
+ $('chatName').textContent=nameOf(id);$('chatLog').replaceChildren();$('chatMessage').textContent='';$('chatText').value='';loadChat();
+}
+async function loadChat(){
+ const id=chatWith;if(!id||!me)return;
+ const r=await sb.from('messages').select('*').or(`and(sender.eq.${me},recipient.eq.${id}),and(sender.eq.${id},recipient.eq.${me})`).order('id',{ascending:false}).limit(100);
+ if(chatWith!==id||r.error)return;
+ const key=id+':'+(r.data[0]?.id||0);if(key===chatKey)return;chatKey=key;
+ $('chatLog').replaceChildren(...r.data.reverse().map(m=>el('div','msg'+(m.sender===me?' me':''),m.body)));
+ window.scrollTo(0,document.body.scrollHeight);
+ await sb.from('messages').update({seen:true}).match({recipient:me,sender:id,seen:false});badges();
+}
+async function sendMessage(){
+ const body=$('chatText').value.trim();if(!body||!chatWith)return;
+ const r=await sb.from('messages').insert({recipient:chatWith,body});
+ if(r.error){$('chatMessage').textContent='Message could not be sent.';return}
+ $('chatText').value='';loadChat();
+}
+async function badges(){
+ const n=async(t,col)=>me?(await sb.from(t).select('*',{count:'exact',head:true}).eq(col,me).eq('seen',false)).count||0:0;
+ const a=await n('notifications','user_id'),c=await n('messages','recipient');
+ $('alertTab').textContent=t('alerts')+(a?' ('+a+')':'');$('chatTab').textContent=t('messages')+(c?' ('+c+')':'');
+}
+async function newAccount(){
+ $('menu').hidden=true;if(me)await sb.auth.signOut();
+ if(!signup)switchMode();$('login').hidden=false;
+}
+setInterval(()=>{if(document.hidden||!sb)return;if(chatWith)loadChat()},5000);
+setInterval(()=>{if(!document.hidden&&sb&&me)badges()},30000);
+function switchMode(){
+ signup=!signup;$('name').hidden=$('agreeRow').hidden=!signup;$('authMessage').textContent='';
+ $('authTitle').textContent=$('authBtn').textContent=signup?'Sign up':'Log in';
+ $('switchBtn').textContent=signup?'I already have an account':'Create new account';
+}
+async function submitAuth(e){
+ e.preventDefault();const msg=$('authMessage'),email=$('email').value.trim(),password=$('password').value;
+ if(!sb){msg.textContent='No connection to the server.';return}
+ if(signup&&(!$('name').value.trim()||!$('agree').checked)){msg.textContent='Enter your name and tick the box.';return}
+ msg.textContent='Please wait...';
+ const r=signup?await sb.auth.signUp({email,password,options:{data:{name:$('name').value.trim()}}}):await sb.auth.signInWithPassword({email,password});
+ if(r.error){msg.textContent=r.error.message;return}
+ if(!r.data.session){msg.textContent='Check your email to confirm your account.';return}
+ $('password').value='';msg.textContent='';$('login').hidden=true;
+}
+const K=["home", "movies", "upload", "alerts", "messages", "profile", "settings", "privacy", "language", "help", "support", "about", "logout", "edit", "follow", "following", "message", "block", "unblock", "followers", "followingL", "likes", "myprofile", "newaccount", "policies", "contact", "choose", "save"];
+const LANGS=[["en", "English", "English"], ["ko", "한국어", "Korean"], ["zh", "中文", "Chinese"], ["ja", "日本語", "Japanese"], ["et", "Eesti", "Estonian"], ["es", "Español", "Spanish"], ["fr", "Français", "European (French)"], ["mn", "Монгол", "Mongolian"], ["ru", "Русский", "Russian"], ["ur", "اردو", "Urdu"]];
+const D={"en": ["Home", "Movies", "Upload", "Alerts", "Messages", "Profile", "Settings", "Privacy", "App Language", "Help Center", "Support", "About", "Logout", "Edit profile", "Follow", "Following", "Message", "Block", "Unblock", "Followers", "Following", "Likes", "My Profile", "Create New Account", "Policies", "Contact Owner", "Choose language", "Save"], "ur": ["ہوم", "فلمیں", "اپلوڈ", "الرٹس", "پیغامات", "پروفائل", "سیٹنگز", "پرائیویسی", "ایپ کی زبان", "ہیلپ سینٹر", "سپورٹ", "ہمارے بارے میں", "لاگ آؤٹ", "پروفائل ایڈٹ کریں", "فالو", "فالو کر رہے ہیں", "پیغام", "بلاک", "ان بلاک", "فالوورز", "فالونگ", "لائکس", "میری پروفائل", "نیا اکاؤنٹ بنائیں", "پالیسیز", "مالک سے رابطہ", "زبان منتخب کریں", "محفوظ کریں"], "ko": ["홈", "영화", "업로드", "알림", "메시지", "프로필", "설정", "개인정보", "앱 언어", "도움말 센터", "지원", "정보", "로그아웃", "프로필 편집", "팔로우", "팔로잉", "메시지", "차단", "차단 해제", "팔로워", "팔로잉", "좋아요", "내 프로필", "새 계정 만들기", "정책", "운영자에게 연락", "언어 선택", "저장"], "zh": ["首页", "电影", "上传", "通知", "消息", "个人资料", "设置", "隐私", "应用语言", "帮助中心", "支持", "关于", "退出登录", "编辑资料", "关注", "已关注", "私信", "屏蔽", "取消屏蔽", "粉丝", "关注", "点赞", "我的资料", "创建新账号", "政策", "联系所有者", "选择语言", "保存"], "ja": ["ホーム", "映画", "アップロード", "通知", "メッセージ", "プロフィール", "設定", "プライバシー", "アプリの言語", "ヘルプセンター", "サポート", "このアプリについて", "ログアウト", "プロフィールを編集", "フォロー", "フォロー中", "メッセージ", "ブロック", "ブロック解除", "フォロワー", "フォロー中", "いいね", "マイプロフィール", "新規アカウント作成", "ポリシー", "オーナーに連絡", "言語を選択", "保存"], "et": ["Avaleht", "Filmid", "Lae üles", "Teated", "Sõnumid", "Profiil", "Seaded", "Privaatsus", "Rakenduse keel", "Abikeskus", "Tugi", "Teave", "Logi välja", "Muuda profiili", "Jälgi", "Jälgitav", "Sõnum", "Blokeeri", "Eemalda blokeering", "Jälgijad", "Jälgitavad", "Meeldimised", "Minu profiil", "Loo uus konto", "Poliitikad", "Võta omanikuga ühendust", "Vali keel", "Salvesta"], "es": ["Inicio", "Películas", "Subir", "Avisos", "Mensajes", "Perfil", "Ajustes", "Privacidad", "Idioma de la app", "Centro de ayuda", "Soporte", "Acerca de", "Cerrar sesión", "Editar perfil", "Seguir", "Siguiendo", "Mensaje", "Bloquear", "Desbloquear", "Seguidores", "Siguiendo", "Me gusta", "Mi perfil", "Crear cuenta nueva", "Políticas", "Contactar al dueño", "Elegir idioma", "Guardar"], "fr": ["Accueil", "Films", "Publier", "Alertes", "Messages", "Profil", "Paramètres", "Confidentialité", "Langue de l’app", "Centre d’aide", "Assistance", "À propos", "Se déconnecter", "Modifier le profil", "Suivre", "Abonné", "Message", "Bloquer", "Débloquer", "Abonnés", "Abonnements", "J’aime", "Mon profil", "Créer un compte", "Règles", "Contacter le propriétaire", "Choisir la langue", "Enregistrer"], "mn": ["Нүүр", "Кино", "Байршуулах", "Мэдэгдэл", "Мессеж", "Профайл", "Тохиргоо", "Нууцлал", "Апп хэл", "Тусламжийн төв", "Дэмжлэг", "Тухай", "Гарах", "Профайл засах", "Дагах", "Дагаж байна", "Мессеж", "Хаах", "Блок арилгах", "Дагагчид", "Дагаж буй", "Лайк", "Миний профайл", "Шинэ бүртгэл үүсгэх", "Бодлого", "Эзэнтэй холбогдох", "Хэл сонгох", "Хадгалах"], "ru": ["Главная", "Фильмы", "Загрузить", "Уведомления", "Сообщения", "Профиль", "Настройки", "Конфиденциальность", "Язык приложения", "Центр помощи", "Поддержка", "О приложении", "Выйти", "Изменить профиль", "Подписаться", "Вы подписаны", "Сообщение", "Заблокировать", "Разблокировать", "Подписчики", "Подписки", "Лайки", "Мой профиль", "Создать аккаунт", "Правила", "Связаться с владельцем", "Выберите язык", "Сохранить"]};
+let lang='en';try{lang=localStorage.getItem('cinova-lang')||'en'}catch(e){}
+if(!D[lang])lang='en';
+const t=k=>(D[lang]||D.en)[K.indexOf(k)];
+function applyLang(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ur'?'rtl':'ltr';
+ document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+ $('alertTab').textContent=t('alerts');$('chatTab').textContent=t('messages');badges();
+ if($('profile').classList.contains('active')&&profileId)openProfile(profileId);
+}
+function openLang(){
+ showPage('language');
+ $('langList').replaceChildren(...LANGS.map(l=>{const b=el('button','btn '+(l[0]===lang?'primary':'secondary')+' full',l[1]+' · '+l[2]);b.onclick=()=>{lang=l[0];try{localStorage.setItem('cinova-lang',lang)}catch(e){}applyLang();openLang()};return b}));
+}
+async function editProfile(){await openProfile(me);$('editBox').hidden=false;$('editName').value=nameOf(me);$('editBio').value=people[me]?.bio||''}
+async function doLogout(){await sb.auth.signOut();showPage('home')}
+applyLang();
+async function init(){
+ try{
+  sb=supabase.createClient('https://fuoioieyilinluoxauxe.supabase.co','sb_publishable_E_M9D0ssMrzWn1Qlv3Fi9g_G7tfBdMO');
+  const use=s=>{me=s?.user.id||null;Object.keys(people).forEach(k=>delete people[k]);feedKey=null;myName=s?.user.user_metadata?.name||s?.user.email||''};
+  const {data}=await sb.auth.getSession();use(data.session);
+  sb.auth.onAuthStateChange((_,s)=>{const before=me;use(s);if(before!==me){$('chatLog').replaceChildren();$('chatList').replaceChildren();$('alertList').replaceChildren();chatWith=null;viewed.clear();favOnly=false;$('favFilter').classList.remove('on');setTimeout(async()=>{await load();badges()},0)}});
+  await load();
+  const v=new URLSearchParams(location.search).get('v');if(v)watch(v);
+  if(!me&&!v)$('login').hidden=false;
+ }catch(e){$('feed').replaceChildren(el('p','note','Could not load the app. Check your internet and reload.'))}
+ $('splash').hidden=true;
+}
+
+// --- CINOVA Village Weather World (Chail Valley reference; user can move the pin) ---
+const VILLAGE_DEFAULT={lat:35.14241,lon:72.57818};
+let villagePoint={...VILLAGE_DEFAULT},villageMap=null,villageMarker=null,weatherData=null;
+const weatherText=code=>({0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Depositing rime fog',51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',56:'Freezing drizzle',57:'Heavy freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Light snowfall',73:'Snowfall',75:'Heavy snowfall',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Heavy rain showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with heavy hail'})[code]||'Variable conditions';
+const weatherEmoji=code=>code===0?'☀️':[1,2].includes(code)?'🌤️':code===3?'☁️':[45,48].includes(code)?'🌫️':[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)?'🌧️':[71,73,75,77,85,86].includes(code)?'❄️':[95,96,99].includes(code)?'⛈️':'🌡️';
+function localTime(iso){return iso?new Date(iso).toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit',hour12:true}):'--:--'}
+function weatherEffect(code){const e=$('weatherEffects');if(!e)return;e.className='weather-effects';if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code))e.classList.add('rain');else if([71,73,75,77,85,86].includes(code))e.classList.add('snow');else if([95,96,99].includes(code))e.classList.add('thunder');else if([1,2,3,45,48].includes(code))e.classList.add('cloud')}
+function updateSunPosition(sunrise,sunset){const ball=$('sunBall');if(!ball||!sunrise||!sunset)return;const now=Date.now(),a=new Date(sunrise).getTime(),b=new Date(sunset).getTime();let t=Math.max(0,Math.min(1,(now-a)/(b-a)));ball.style.left=(8+t*84)+'%';ball.style.top=(58-Math.sin(t*Math.PI)*47)+'px';$('sunAngle').textContent=Math.round(Math.sin(t*Math.PI)*65)+'°'}
+function renderAlerts(d){const box=$('weatherAlerts');if(!box)return;const items=[];for(let i=0;i<d.time.length;i++){const code=d.weather_code[i],rain=d.precipitation_probability_max[i]||0,snow=d.snowfall_sum[i]||0,wind=d.wind_speed_10m_max[i]||0,date=new Date(d.time[i]).toLocaleDateString('en-PK',{weekday:'short',day:'numeric',month:'short'});if(snow>=2)items.push({date,msg:`Snowfall forecast: ${snow} cm`,type:'warn'});if(rain>=70)items.push({date,msg:`High precipitation probability: ${rain}%`,type:'warn'});if(wind>=45)items.push({date,msg:`Strong wind forecast: ${wind} km/h`,type:'warn'});if(code>=95)items.push({date,msg:'Thunderstorm forecast. Check local official advisories.',type:'warn'})}if(!items.length)items.push({date:'Next 7 days',msg:'No high-threshold weather alert detected in this forecast. Conditions can change.',type:'good'});box.replaceChildren(...items.slice(0,12).map(x=>{const d=el('div','alert-item '+x.type,`${x.date} — ${x.msg}`);return d}))}
+async function loadVillageWeather(){const status=$('weatherUpdated');if(status)status.textContent='Updating forecast…';try{const u=new URL('https://api.open-meteo.com/v1/forecast');u.searchParams.set('latitude',villagePoint.lat);u.searchParams.set('longitude',villagePoint.lon);u.searchParams.set('timezone','Asia/Karachi');u.searchParams.set('forecast_days','7');u.searchParams.set('current','temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,visibility');u.searchParams.set('daily','weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,wind_speed_10m_max,sunrise,sunset,uv_index_max');const r=await fetch(u);if(!r.ok)throw new Error('Weather service response '+r.status);const data=await r.json();weatherData=data;const c=data.current,d=data.daily;$('currentTemp').textContent=Math.round(c.temperature_2m)+'°';$('currentSummary').textContent=weatherEmoji(c.weather_code)+' '+weatherText(c.weather_code);$('feelsLike').textContent=Math.round(c.apparent_temperature)+'°';$('humidity').textContent=c.relative_humidity_2m+'%';$('windSpeed').textContent=Math.round(c.wind_speed_10m)+' km/h';$('rainChance').textContent=(d.precipitation_probability_max[0]??'--')+'%';$('weatherUpdated').textContent='Updated '+localTime(c.time)+' · Asia/Karachi';$('sunrise').textContent=localTime(d.sunrise[0]);$('sunset').textContent=localTime(d.sunset[0]);$('uvIndex').textContent=d.uv_index_max[0]??'--';$('visibility').textContent=c.visibility==null?'--':(c.visibility/1000).toFixed(1)+' km';$('villageElevation').textContent=data.elevation?Math.round(data.elevation)+' m':'-- m';weatherEffect(c.weather_code);updateSunPosition(d.sunrise[0],d.sunset[0]);$('forecastDays').replaceChildren(...d.time.map((day,i)=>{const x=el('div','day-card');x.append(el('div','w-muted',new Date(day+'T12:00:00').toLocaleDateString('en-PK',{weekday:'short'})),el('div','',weatherEmoji(d.weather_code[i])),el('b','',Math.round(d.temperature_2m_max[i])+'° / '+Math.round(d.temperature_2m_min[i])+'°'),el('div','w-muted','☔ '+(d.precipitation_probability_max[i]??0)+'%'),el('div','w-muted','💨 '+Math.round(d.wind_speed_10m_max[i])+' km/h'));return x}));renderAlerts(d);$('villageCoords').textContent=villagePoint.lat.toFixed(5)+', '+villagePoint.lon.toFixed(5);try{localStorage.setItem('cinova-village-point',JSON.stringify(villagePoint))}catch(e){}}catch(e){if(status)status.textContent='Could not load live forecast: '+e.message;$('currentSummary').textContent='Weather data unavailable. Check internet connection.'}}
+function initVillageMap(){if(villageMap||!$('villageMap')||!window.maplibregl)return;const style={version:8,sources:{osm:{type:'raster',tiles:['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png','https://b.tile.openstreetmap.org/{z}/{x}/{y}.png','https://c.tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'© OpenStreetMap contributors'},terrainSource:{type:'raster-dem',url:'https://tiles.mapterhorn.com/tilejson.json',tileSize:256},hillshadeSource:{type:'raster-dem',url:'https://tiles.mapterhorn.com/tilejson.json',tileSize:256}},layers:[{id:'osm',type:'raster',source:'osm'},{id:'hills',type:'hillshade',source:'hillshadeSource',paint:{'hillshade-shadow-color':'#473b32','hillshade-highlight-color':'#e5e0d6','hillshade-exaggeration':0.35}}]};villageMap=new maplibregl.Map({container:'villageMap',style,center:[villagePoint.lon,villagePoint.lat],zoom:11,pitch:65,bearing:-15,antialias:true});villageMap.addControl(new maplibregl.NavigationControl(),'top-right');villageMap.on('load',()=>{try{villageMap.setTerrain({source:'terrainSource',exaggeration:1.35})}catch(e){}villageMarker=new maplibregl.Marker({color:'#e34c67',draggable:true}).setLngLat([villagePoint.lon,villagePoint.lat]).setPopup(new maplibregl.Popup().setText('CINOVA village pin · approximate')).addTo(villageMap);villageMarker.on('dragend',()=>{const p=villageMarker.getLngLat();villagePoint={lat:p.lat,lon:p.lng};loadVillageWeather()})});villageMap.on('click',e=>{villagePoint={lat:e.lngLat.lat,lon:e.lngLat.lng};if(villageMarker)villageMarker.setLngLat([villagePoint.lon,villagePoint.lat]);loadVillageWeather()})}
+function openWeatherPage(){showPage('weather');setTimeout(()=>{initVillageMap();if(villageMap)villageMap.resize();if(!weatherData)loadVillageWeather()},120)}
+function resetVillageMap(){villagePoint={...VILLAGE_DEFAULT};if(villageMarker)villageMarker.setLngLat([villagePoint.lon,villagePoint.lat]);if(villageMap)villageMap.flyTo({center:[villagePoint.lon,villagePoint.lat],zoom:11,pitch:65});loadVillageWeather()}
+function setMapMode(mode){if(!villageMap)return;if(mode==='terrain'){villageMap.easeTo({pitch:65,zoom:11})}else{villageMap.easeTo({pitch:0,zoom:12})}}
+function useDeviceLocation(){if(!navigator.geolocation){alert('Location is not available in this browser.');return}navigator.geolocation.getCurrentPosition(pos=>{villagePoint={lat:pos.coords.latitude,lon:pos.coords.longitude};if(villageMarker)villageMarker.setLngLat([villagePoint.lon,villagePoint.lat]);if(villageMap)villageMap.flyTo({center:[villagePoint.lon,villagePoint.lat],zoom:13});loadVillageWeather()},()=>alert('Location permission was not granted.'))}
+function openCreatorPage(){showPage('creator');const mine=videos.filter(v=>v.owner===me);$('creatorVideos').textContent=mine.length;$('creatorViews').textContent=short(mine.reduce((n,v)=>n+(v.views||0),0));$('creatorLikes').textContent=short(mine.reduce((n,v)=>n+(v.likes||0),0))}
+// Restore the last manually selected map point, if any.
+try{const saved=JSON.parse(localStorage.getItem('cinova-village-point')||'null');if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon))villagePoint=saved}catch(e){}
+
+setInterval(()=>{if($("weather").classList.contains("active"))updateSunPosition(weatherData?.daily?.sunrise?.[0],weatherData?.daily?.sunset?.[0])},60000);
+setTimeout(init,900);
+</script>
+</body>
+</html>
