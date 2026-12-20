@@ -1,0 +1,89 @@
+/* CINOVA Upload upgrade: progress bar with percent, MB size, cancel button, clear errors.
+   Same 50 MB limit and same database rows as before. No database changes.
+   If anything is missing it falls back to the old uploader.
+   To undo: remove the upload.txt loader line. */
+(()=>{
+if(window.__cxUpload)return;window.__cxUpload=1;
+let n=0;
+const wait=()=>{if(typeof uploadVideo==='function'||n++>80)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+if(typeof uploadVideo!=='function')return;
+const _old=uploadVideo;
+const q=id=>document.getElementById(id);
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+document.head.append(Object.assign(document.createElement('style'),{id:'cxUpCss',textContent:`
+#cxUp{margin:10px 0}
+#cxUp .bar{height:12px;border-radius:8px;background:#262b3d;overflow:hidden}
+#cxUp .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#a855f7,#ec4899);transition:width .2s}
+#cxUp .row2{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:#c9bdd9}
+#cxUp button{background:#3a2040;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:13px}
+`}));
+
+function sendXhr(url,token,key,file,onp,reg){
+ return new Promise((res,rej)=>{
+  const x=new XMLHttpRequest();reg(x);
+  x.open('POST',url);
+  x.setRequestHeader('Authorization','Bearer '+token);
+  x.setRequestHeader('apikey',key);
+  x.setRequestHeader('Content-Type',file.type||'video/mp4');
+  x.setRequestHeader('x-upsert','false');
+  x.setRequestHeader('cache-control','max-age=3600');
+  x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded,e.total)};
+  x.onload=()=>{if(x.status>=200&&x.status<300)res();else{let m='Upload failed ('+x.status+')';try{m=JSON.parse(x.responseText).message||m}catch(e){}rej(new Error(m))}};
+  x.onerror=()=>rej(new Error('Network problem. Check your internet and try again.'));
+  x.onabort=()=>rej(new Error('Upload cancelled.'));
+  x.send(file);
+ });
+}
+
+uploadVideo=async function(){
+ try{
+  if(needLogin())return;
+  const title=q('videoTitle').value.trim(),file=q('videoFile').files[0],msg=q('uploadMessage'),btn=q('uploadBtn');
+  if(!title||!file){msg.textContent='Enter a title and select a video.';return}
+  if(!q('rights').checked){msg.textContent='Please tick the box about your rights.';return}
+  const mb=file.size/1048576;
+  if(file.size>50*1024*1024){msg.textContent='This video is '+mb.toFixed(1)+' MB. The maximum is 50 MB. Please choose a shorter or smaller video.';return}
+  if(!sb||!sb.supabaseUrl||!sb.supabaseKey)return _old.apply(this,arguments);
+  const sess=(await sb.auth.getSession()).data.session;
+  if(!sess)return _old.apply(this,arguments);
+
+  btn.disabled=true;
+  let box=q('cxUp');if(box)box.remove();
+  box=mk('div');box.id='cxUp';
+  const bar=mk('div','bar'),fill=mk('i');bar.append(fill);
+  const row=mk('div','row2'),pct=mk('span','','0%  ·  '+mb.toFixed(1)+' MB'),cancel=mk('button','','Cancel');
+  row.append(pct,cancel);box.append(bar,row);msg.before(box);
+  msg.textContent='Uploading... please keep this screen open.';
+
+  const ext={'video/webm':'webm','video/quicktime':'mov'}[file.type]||'mp4';
+  const path=me+'/'+Date.now()+'.'+ext;
+  let xhr=null;
+  cancel.onclick=()=>{if(xhr)xhr.abort()};
+  try{
+   await sendXhr(sb.supabaseUrl+'/storage/v1/object/videos/'+path,sess.access_token,sb.supabaseKey,file,
+    (a,b)=>{const p=Math.round(a/b*100);fill.style.width=p+'%';pct.textContent=p+'%  ·  '+(a/1048576).toFixed(1)+' / '+(b/1048576).toFixed(1)+' MB'},
+    x=>{xhr=x});
+   cancel.disabled=true;pct.textContent='Saving...';
+   const tags=q('videoTags').value.split(/[\s,#]+/).filter(Boolean).map(t=>'#'+t).join(' ').slice(0,150);
+   const r=await sb.from('videos').insert({path,title,description:q('videoDescription').value.trim(),tags});
+   if(r.error){await sb.storage.from('videos').remove([path]);throw r.error}
+   q('videoTitle').value=q('videoDescription').value=q('videoTags').value=q('videoFile').value='';
+   msg.textContent='✅ Video uploaded!';
+   fill.style.width='100%';
+   await load();
+  }catch(e){
+   try{await sb.storage.from('videos').remove([path])}catch(_){}
+   msg.textContent='❌ '+(e.message||e);
+  }
+  setTimeout(()=>{const b=q('cxUp');if(b)b.remove()},2500);
+  btn.disabled=false;
+ }catch(e){
+  try{q('uploadBtn').disabled=false}catch(_){}
+  return _old.apply(this,arguments);
+ }
+};
+}
+})();
