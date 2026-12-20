@@ -1,0 +1,79 @@
+/* CINOVA Profile upgrade: Videos count, level badge, Share button, Dashboard shortcut.
+   It only ADDS things after the normal profile is drawn. No database changes.
+   To undo: remove the profile.txt loader line. */
+(()=>{
+if(window.__cxProf)return;window.__cxProf=1;
+let n=0;
+const wait=()=>{if((typeof renderFeed==='function'&&String(renderFeed).includes('reelEl'))||n++>80)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const q=id=>document.getElementById(id);
+document.head.append(Object.assign(document.createElement('style'),{id:'cxProfCss',textContent:`
+.cxlvb{display:inline-block;margin:6px 0 2px;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:700;background:#ffffff1f;border:1px solid #ffffff33;color:#fff}
+.cxuser{color:#d6d9e6;font-size:15px;margin:0 0 4px}
+#profile .stats{margin-left:4%;margin-right:4%}
+#profile .stats div{flex:1}
+#pActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.cxpbtn{padding:10px 14px;border-radius:12px;font-size:13px;font-weight:700;border:1px solid #493064;background:#211832;color:#fff;cursor:pointer}
+`}));
+
+const LV=[['🌱','Newcomer'],['⭐','New Creator'],['🚀','Rising Creator'],['👑','Top Creator']];
+const level=(v,f)=>f>=1000&&v>=10?3:f>=500&&v>=10?2:f>=100&&v>=10?1:0;
+
+async function share(name){
+ const url=location.origin+location.pathname;
+ const text='Watch '+name+' on CINOVA';
+ try{
+  if(navigator.share){await navigator.share({title:'CINOVA',text,url});return}
+  await navigator.clipboard.writeText(text+' '+url);
+  alert('Link copied!');
+ }catch(e){}
+}
+
+const _op=openProfile;
+openProfile=async function(id){
+ const r=await _op.apply(this,arguments);
+ try{
+  const pid=typeof profileId!=='undefined'?profileId:(id||me);
+  if(!pid)return r;
+  const head=q('pHead'),stats=document.querySelector('#profile .stats'),acts=q('pActions');
+  if(!head||!stats)return r;
+  /* clean old extras if the profile was opened again */
+  head.querySelectorAll('.cxlvb').forEach(e=>e.remove());
+  stats.querySelectorAll('.cxvid').forEach(e=>e.remove());
+  if(acts)acts.querySelectorAll('.cxpbtn').forEach(e=>e.remove());
+
+  const [vc,fc]=await Promise.all([
+   sb.from('video_feed').select('*',{count:'exact',head:true}).eq('owner',pid),
+   sb.from('follows').select('*',{count:'exact',head:true}).eq('following',pid)
+  ]);
+  const vids=vc.count||0,fol=fc.count||0;
+  if(typeof profileId!=='undefined'&&profileId!==pid)return r;
+
+  /* Videos box */
+  const box=mk('div','cxvid');
+  const b=mk('b','',typeof short==='function'?short(vids):String(vids));
+  box.append(b,mk('span','','Videos'));
+  stats.prepend(box);
+
+  /* level badge */
+  const L=level(vids,fol);
+  head.append(mk('div','cxlvb',LV[L][0]+' Level '+L+' · '+LV[L][1]));
+
+  /* buttons */
+  if(acts){
+   const nm=(typeof nameOf==='function'?nameOf(pid):'CINOVA');
+   const sh=mk('button','cxpbtn','🔗 Share');sh.onclick=()=>share(nm);acts.append(sh);
+   if(pid===me){
+    const d=mk('button','cxpbtn','📊 Dashboard');
+    d.onclick=()=>{const bt=document.querySelector('.cxcrb');if(bt)bt.click();else alert('Dashboard is not available.')};
+    acts.append(d);
+   }
+  }
+ }catch(e){}
+ return r;
+};
+}
+})();
