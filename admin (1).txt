@@ -1,0 +1,63 @@
+/* CINOVA Admin: only for accounts listed in the 'admins' table (see admin_setup.sql).
+   Adds "🛡 Admin: Reports" to the menu (visible ONLY to the admin). Shows reported videos,
+   lets the admin remove a video or dismiss its reports.
+   To undo: remove 'admin.txt' from loader.txt. */
+(()=>{
+if(window.__cxAdmin)return;window.__cxAdmin=1;
+const menu=document.getElementById('menu');if(!menu)return;
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+#cxAdm{position:fixed;inset:0;z-index:99980;background:#090b12;overflow:auto;padding:16px 5% 80px}
+#cxAdm .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#cxAdm .ac{background:#171b27;border-radius:12px;padding:12px;margin-bottom:14px}
+#cxAdm video{width:100%;max-height:260px;background:#000;border-radius:8px}
+#cxAdm .ac h3{margin:8px 0 2px;font-size:16px}
+#cxAdm .ac p{color:#969caf;font-size:13px}
+#cxAdm .ar{display:flex;gap:8px;margin-top:10px}
+#cxAdm .ar button{flex:1;padding:12px;border-radius:10px;font-weight:700}
+#cxAdm .rm{background:#ff2d55;color:#fff}.ds{background:#252a39;color:#fff}
+`}));
+const btn=mk('button','','🛡 Admin: Reports');btn.hidden=true;menu.append(btn);
+
+async function list(wrap){
+ wrap.replaceChildren(mk('p','note','Loading...'));
+ const r=await sb.rpc('admin_reports');
+ if(r.error){wrap.replaceChildren(mk('p','note',r.error.message));return}
+ const rows=r.data||[];
+ if(!rows.length){wrap.replaceChildren(mk('p','note','No reported videos. All clear ✅'));return}
+ const v=await sb.from('video_feed').select('*').in('id',rows.map(x=>x.video_id));
+ const byId={};(v.data||[]).forEach(m=>byId[m.id]=m);
+ wrap.replaceChildren(...rows.map(x=>{
+  const m=byId[x.video_id],card=mk('div','ac');
+  if(!m){card.append(mk('p','','Video already removed. Reports: '+x.n));const d=mk('button','ds','Clear reports');d.onclick=async()=>{await sb.rpc('admin_dismiss_reports',{vid:x.video_id});list(wrap)};card.append(d);return card}
+  const vd=mk('video');vd.src=fileUrl(m);vd.controls=true;vd.playsInline=true;vd.preload='metadata';
+  card.append(vd,mk('h3','',(m.title||'Video')+'  ·  '+x.n+' report'+(x.n>1?'s':'')),mk('p','','by '+(m.owner_name||'user')));
+  const row=mk('div','ar'),rm=mk('button','rm','🗑 Remove video'),ds=mk('button','ds','Keep (dismiss)');
+  rm.onclick=async()=>{
+   if(rm.dataset.s!=='1'){rm.dataset.s='1';rm.textContent='Tap again to remove';setTimeout(()=>{rm.dataset.s='';rm.textContent='🗑 Remove video'},3000);return}
+   try{await sb.storage.from('videos').remove([m.path])}catch(e){}
+   const q=await sb.rpc('admin_remove_video',{vid:String(m.id)});
+   if(q.error){alert(q.error.message);return}
+   try{load()}catch(e){}list(wrap);
+  };
+  ds.onclick=async()=>{const q=await sb.rpc('admin_dismiss_reports',{vid:x.video_id});if(q.error){alert(q.error.message);return}list(wrap)};
+  row.append(rm,ds);card.append(row);return card;
+ }));
+}
+btn.onclick=()=>{
+ menu.hidden=true;
+ const o=mk('div');o.id='cxAdm';
+ const top=mk('div','top'),x=mk('button','btn secondary','✕ Close');x.onclick=()=>o.remove();
+ top.append(mk('h2','','🛡 Reported videos'),x);
+ const wrap=mk('div');o.append(top,wrap);document.body.append(o);list(wrap);
+};
+
+/* show the menu item only to admins */
+let last='?';
+setInterval(async()=>{
+ if(typeof sb==='undefined'||!sb)return;
+ const cur=typeof me!=='undefined'?me:null;if(cur===last)return;last=cur;
+ btn.hidden=true;if(!cur)return;
+ try{const r=await sb.rpc('is_admin');btn.hidden=!(r.data===true)}catch(e){}
+},1500);
+})();

@@ -1,0 +1,29 @@
+/* CINOVA Inbox notices: the Inbox (Messages) page shows your latest notifications on top
+   (new follower, likes, comments) and a button to open all Alerts. No database changes.
+   To undo: remove 'inbox.txt' from loader.txt. */
+(()=>{
+if(window.__cxInbox)return;window.__cxInbox=1;
+const list=document.getElementById('chatList');if(!list)return;
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const box=mk('div');box.id='cxNotice';list.parentNode.insertBefore(box,list);
+const words={likes:'liked your video',comments:'commented on your video',follows:'started following you'};
+let busy=false;
+async function paint(){
+ if(busy)return;busy=true;
+ try{
+  if(!me||typeof sb==='undefined'){box.replaceChildren();return}
+  const r=await sb.from('notifications').select('*').order('id',{ascending:false}).limit(3);
+  if(r.error||!r.data.length){box.replaceChildren();return}
+  await getPeople(r.data.map(n=>n.actor));
+  const unseen=r.data.filter(n=>!n.seen).length;
+  const head=mk('button','li');head.append(mk('span','av','🔔'));
+  const s=mk('span');s.append(mk('b','','Notifications'+(unseen?' ('+unseen+' new)':'')),mk('small','','Tap to see all'));
+  head.append(s);head.onclick=()=>openAlerts();
+  const rows=r.data.map(n=>line(n.actor,(n.seen?'':'• ')+(words[n.kind]||'activity'),()=>openAlerts()));
+  box.replaceChildren(head,...rows);
+ }catch(e){}
+ busy=false;
+}
+const page=document.getElementById('chats');
+new MutationObserver(()=>{if(page.classList.contains('active'))paint()}).observe(page,{attributes:true,attributeFilter:['class']});
+})();
