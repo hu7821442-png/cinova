@@ -1,0 +1,140 @@
+/* CINOVA Comments upgrade: reply, like a comment, delete own comment (and its replies).
+   Needs comments_setup.sql to be run once in Supabase. If the SQL was not run, this file does nothing
+   and the old comments window keeps working. To undo: remove 'comments.txt' from loader.txt. */
+(()=>{
+if(window.__cxCm)return;window.__cxCm=1;
+let n=0;
+const wait=()=>{if((typeof renderFeed==='function'&&String(renderFeed).includes('reelEl'))&&document.querySelector('.sheet')||n++>100)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+const box=document.querySelector('.sheet');if(!box)return;
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let vid=null,dead=false,reply=null,token=0,wrap=null,building=false;
+
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+#cxCm{flex:1;display:flex;flex-direction:column;min-height:0}
+#cxCm .cl{flex:1;overflow:auto;padding:4px 16px 8px;min-height:120px}
+#cxCm .ci{display:flex;gap:10px;margin:12px 0}
+#cxCm .rp{margin-left:44px}
+#cxCm .av{width:34px;height:34px;font-size:14px}
+#cxCm .cb{flex:1;min-width:0}
+#cxCm .cn{font-weight:700;font-size:13px;color:#cfc8ff}
+#cxCm .ct{font-size:14px;margin-top:2px;overflow-wrap:anywhere;white-space:pre-wrap}
+#cxCm .cm2{display:flex;gap:14px;align-items:center;margin-top:5px;font-size:12px;color:#969caf}
+#cxCm .cm2 button{background:none;color:#969caf;font-size:12px;padding:2px 0}
+#cxCm .cm2 button.on{color:#ff2d55;font-weight:700}
+#cxCm .cm2 button.del{color:#ff6b81}
+#cxCm .cf{border-top:1px solid #252a39;padding:8px 16px 12px}
+#cxCm .cr{display:flex;justify-content:space-between;font-size:12px;color:#b9a3ff;padding:0 2px 6px}
+#cxCm .cr button{background:none;color:#fff}
+#cxCm .cin{display:flex;gap:8px;align-items:center}
+#cxCm .cin input{margin:0;flex:1}
+`}));
+
+const ago=d=>{const s=(Date.now()-new Date(d))/1000;if(s<60)return'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<2592000)return Math.floor(s/86400)+'d';return new Date(d).toLocaleDateString()};
+const setCount=k=>{const b=document.querySelector('#feed .reel[data-id="'+vid+'"] .cm b');if(b&&typeof short==='function')b.textContent=short(k)};
+
+/* remember which video's comment button was tapped */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.sb.cm');if(!b)return;const r=b.closest('.reel');if(r)vid=r.dataset.id},true);
+
+function teardown(){
+ if(wrap){wrap.remove();wrap=null}
+ const bd=box.querySelector('.bd'),f=box.querySelector('.r2');
+ if(bd)bd.style.display='';if(f)f.style.display='';
+}
+
+async function build(){
+ const my=++token,id=vid;building=true;
+ reply=null;
+ const bd=box.querySelector('.bd'),f=box.querySelector('.r2');
+ /* test: are the new columns/tables there? */
+ const r=await sb.from('comments').select('id,body,user_id,parent_id,created_at,profiles(name)').eq('video_id',id).order('created_at',{ascending:false}).limit(150);
+ building=false;
+ if(my!==token)return;
+ if(r.error){dead=true;teardown();return}
+ if(bd)bd.style.display='none';if(f)f.style.display='none';
+ if(wrap)wrap.remove();
+ wrap=mk('div');wrap.id='cxCm';
+ const list=mk('div','cl'),foot=mk('div','cf'),rbar=mk('div','cr'),inRow=mk('div','cin'),inp=mk('input'),post=mk('button','btn primary','Post');
+ inp.placeholder='Write a comment...';inp.maxLength=300;
+ rbar.hidden=true;inRow.append(inp,post);foot.append(rbar,inRow);wrap.append(list,foot);box.append(wrap);
+
+ const setReply=c=>{
+  reply=c;
+  if(!c){rbar.hidden=true;inp.placeholder='Write a comment...';return}
+  rbar.hidden=false;rbar.replaceChildren(mk('span','','Replying to '+(c.profiles?.name||'User')),(()=>{const x=mk('button','','✕');x.onclick=()=>setReply(null);return x})());
+  inp.placeholder='Write a reply...';inp.focus();
+ };
+
+ let rows=r.data,likeMap={},mineSet=new Set(),likesOk=true;
+ const draw=async()=>{
+  const ids=rows.map(c=>c.id);
+  if(ids.length){
+   const lr=await sb.from('comment_likes').select('comment_id,user_id').in('comment_id',ids);
+   if(lr.error)likesOk=false;else{likeMap={};mineSet=new Set();lr.data.forEach(l=>{likeMap[l.comment_id]=(likeMap[l.comment_id]||0)+1;if(l.user_id===me)mineSet.add(l.comment_id)})}
+  }
+  if(typeof getPeople==='function')await getPeople(rows.map(c=>c.user_id));
+  if(my!==token)return;
+  const tops=rows.filter(c=>!c.parent_id),kids={};
+  rows.filter(c=>c.parent_id).reverse().forEach(c=>{(kids[c.parent_id]=kids[c.parent_id]||[]).push(c)});
+  const out=[];
+  const one=(c,isReply,top)=>{
+   const it=mk('div','ci'+(isReply?' rp':'')),body=mk('div','cb');
+   it.append(typeof avatar==='function'?avatar(c.user_id):mk('span','av',(c.profiles?.name||'U')[0]));
+   body.append(mk('div','cn',c.profiles?.name||'User'),mk('div','ct',c.body));
+   const m2=mk('div','cm2');m2.append(mk('span','',ago(c.created_at)));
+   const rb=mk('button','','Reply');rb.onclick=()=>{if(typeof needLogin==='function'&&needLogin())return;setReply(isReply?Object.assign({},c,{_top:top.id}):c)};m2.append(rb);
+   if(likesOk){
+    const on=mineSet.has(c.id),lb=mk('button',on?'on':'',(on?'♥ ':'♡ ')+(likeMap[c.id]||0));
+    lb.onclick=async()=>{
+     if(typeof needLogin==='function'&&needLogin())return;
+     const was=mineSet.has(c.id);
+     was?(mineSet.delete(c.id),likeMap[c.id]=Math.max(0,(likeMap[c.id]||1)-1)):(mineSet.add(c.id),likeMap[c.id]=(likeMap[c.id]||0)+1);
+     lb.className=was?'':'on';lb.textContent=(was?'♡ ':'♥ ')+(likeMap[c.id]||0);
+     const row={comment_id:c.id,user_id:me};
+     const x=was?await sb.from('comment_likes').delete().match(row):await sb.from('comment_likes').insert(row);
+     if(x.error&&x.error.code!=='23505')draw();
+    };
+    m2.append(lb);
+   }
+   if(c.user_id===me){
+    const db=mk('button','del','Delete');
+    db.onclick=async()=>{
+     if(db.dataset.s!=='1'){db.dataset.s='1';db.textContent='Tap again';setTimeout(()=>{db.dataset.s='';db.textContent='Delete'},2500);return}
+     await sb.from('comments').delete().eq('parent_id',c.id);
+     const x=await sb.from('comments').delete().eq('id',c.id);
+     if(x.error)return;
+     rows=rows.filter(k=>k.id!==c.id&&k.parent_id!==c.id);setCount(rows.length);draw();
+    };
+    m2.append(db);
+   }
+   body.append(m2);it.append(body);return it;
+  };
+  tops.forEach(c=>{out.push(one(c,false,c));(kids[c.id]||[]).forEach(k=>out.push(one(k,true,c)))});
+  if(!tops.length)out.push(mk('p','note','No comments yet. Write the first one.'));
+  list.replaceChildren(...out);setCount(rows.length);
+ };
+ post.onclick=async()=>{
+  const body=inp.value.trim();if(!body||(typeof needLogin==='function'&&needLogin()))return;
+  const row={video_id:id,body};
+  if(reply)row.parent_id=reply._top||reply.id;
+  post.disabled=true;
+  const x=await sb.from('comments').insert(row).select('id,body,user_id,parent_id,created_at,profiles(name)').single();
+  post.disabled=false;
+  if(x.error){if(typeof tst==='function')tst(x.error.message);return}
+  inp.value='';setReply(null);rows.unshift(x.data);draw();
+ };
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')post.click()});
+ draw();
+}
+
+function check(){
+ const title=(box.querySelector('h3 span')||{}).textContent;
+ if(box.classList.contains('on')&&title==='Comments'&&!dead&&vid){
+  if(!wrap&&!building)build();
+ }else if(wrap||building||(box.querySelector('.bd')||{}).style?.display==='none'){teardown();token++;building=false}
+}
+new MutationObserver(check).observe(box,{attributes:true,attributeFilter:['class'],childList:true,subtree:true,characterData:true});
+}
+})();
