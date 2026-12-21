@@ -1,0 +1,12 @@
+/* CINOVA Guest mode: the app opens straight to the videos (no login window at start).
+   Login still appears when the person taps Like, Comment, Follow, Message, Upload or Profile.
+   To undo: remove 'guest.txt' from loader.txt. */
+(()=>{
+if(window.__cxGuest)return;window.__cxGuest=1;
+const lg=document.getElementById('login'),sp=document.getElementById('splash');if(!lg)return;
+let touched=false;
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!sp||sp.hidden)touched=true},true));
+const hide=()=>{try{if(!touched&&!me&&!lg.hidden)lg.hidden=true}catch(e){}};
+new MutationObserver(hide).observe(lg,{attributes:true,attributeFilter:['hidden']});
+hide();
+})();

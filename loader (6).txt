@@ -1,0 +1,10 @@
+/* CINOVA loader: add-on files ki list. Naya add-on = list mein naam jodein. Order zaroori hai. */
+(function(){
+ var list=['creator.txt','chat.txt','policy.txt','profile.txt','upload.txt','lowdata.txt','look.txt','comments.txt','guest.txt','share.txt'];
+ (function next(i){
+  if(i>=list.length)return;
+  fetch(list[i]).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+   var s=document.createElement('script');s.text=t+'\n//# sourceURL='+list[i];document.body.appendChild(s);
+  }).catch(function(){console.warn('add-on missing: '+list[i])}).then(function(){next(i+1)});
+ })(0);
+})();
