@@ -1,0 +1,23 @@
+/* CINOVA Verified badge: a blue tick next to the name of verified accounts
+   (reel name, profile name, comment name). Who is verified is stored in the 'verified_users' table
+   (only the owner can change it, in Supabase). To undo: remove 'badge.txt' from loader.txt. */
+(()=>{
+if(window.__cxBadge)return;window.__cxBadge=1;
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+.cxvf{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;
+ background:#1d9bf0;color:#fff;font-size:11px;font-weight:900;margin-left:5px;vertical-align:middle;line-height:1}
+`}));
+const mk=()=>{const s=document.createElement('span');s.className='cxvf';s.textContent='✓';s.title='Verified';return s};
+let ver=new Set(),tm=0;
+async function load(){
+ try{if(typeof sb==='undefined'||!sb)return;const r=await sb.from('verified_users').select('user_id');if(!r.error){ver=new Set(r.data.map(x=>x.user_id));paint()}}catch(e){}
+}
+function tag(el,id){if(el&&id&&ver.has(id)&&!el.querySelector(':scope > .cxvf'))el.append(mk())}
+function paint(){
+ document.querySelectorAll('#feed .reel').forEach(r=>{const a=r.querySelector('.sAv[data-owner]');if(a)tag(r.querySelector('.cap .nm'),a.dataset.owner)});
+ try{const h=document.querySelector('#pHead h2');if(h&&typeof profileId!=='undefined')tag(h,profileId)}catch(e){}
+ document.querySelectorAll('.cn[data-uid]').forEach(e=>tag(e,e.dataset.uid));
+}
+new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(paint,150)}).observe(document.body,{childList:true,subtree:true});
+setTimeout(load,1500);setInterval(load,60000);
+})();
