@@ -1,0 +1,71 @@
+/* CINOVA Search upgrade: on the Discover page you can find PEOPLE (type a name) and videos (title or #hashtag),
+   see trending #hashtags and "People on CINOVA". Tapping a #hashtag under any video opens that hashtag.
+   No database changes. To undo: remove 'search.txt' from loader.txt. */
+(()=>{
+if(window.__cxSearch)return;window.__cxSearch=1;
+let n=0;
+const wait=()=>{if((typeof renderFeed==='function'&&String(renderFeed).includes('reelEl'))||n++>80)run();else setTimeout(wait,150)};
+wait();
+
+function run(){
+const S=document.getElementById('search'),page=document.getElementById('movies');if(!S||!page)return;
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+#cxSr{margin:4px 0 10px}
+#cxSr h4{margin:10px 0 6px;font-size:14px;color:#cfc8ff}
+#cxSr .chips{display:flex;flex-wrap:wrap;gap:8px}
+#cxSr .chip{background:#252a39;color:#b9a3ff;padding:8px 14px;border-radius:20px;font-size:14px}
+#cxSr .li{margin-bottom:6px}
+.cxht{color:#b9a3ff;font-weight:700;pointer-events:auto}
+`}));
+const box=mk('div');box.id='cxSr';S.insertAdjacentElement('afterend',box);
+
+const go=text=>{S.value=text;try{renderList()}catch(e){}refresh();window.scrollTo(0,0)};
+const open=tag=>{showPage('movies');go(tag)};
+
+let tm=0,seq=0;
+async function refresh(){
+ const my=++seq,q=S.value.trim().replace(/[%,()*]/g,'');
+ const out=[];
+ if(!q){
+  /* trending hashtags from loaded videos */
+  const c={};(typeof videos!=='undefined'?videos:[]).forEach(v=>String(v.tags||'').split(/\s+/).filter(t=>t[0]==='#'&&t.length>1).forEach(t=>{t=t.toLowerCase();c[t]=(c[t]||0)+1}));
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  if(top.length){const w=mk('div','chips');top.forEach(([t])=>{const b=mk('button','chip',t);b.onclick=()=>go(t);w.append(b)});out.push(mk('h4','','🔥 Trending hashtags'),w)}
+ }
+ let people=[];
+ if(sb&&q[0]!=='#'){
+  try{
+   let r=sb.from('profiles').select('*').limit(8);
+   r=q.length>=2?r.ilike('name','%'+q+'%'):(me?r.neq('id',me):r);
+   const x=await r;if(!x.error)people=x.data||[];
+  }catch(e){}
+ }
+ if(my!==seq)return;
+ if(people.length){
+  out.push(mk('h4','',q?'👤 People':'👥 People on CINOVA'));
+  people.forEach(p=>{people_[p.id]=p;out.push(line(p.id,p.bio||'',()=>openProfile(p.id)))});
+ }else if(q&&q[0]!=='#'&&q.length>=2)out.push(mk('p','note','No people found with this name.'));
+ box.replaceChildren(...out);
+}
+const people_=typeof people!=='undefined'?people:{};
+S.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(refresh,300)});
+new MutationObserver(()=>{if(page.classList.contains('active'))refresh()}).observe(page,{attributes:true,attributeFilter:['class']});
+refresh();
+
+/* make every #hashtag under a video tappable */
+function tagify(root){
+ root.querySelectorAll('.tg:not([data-cx])').forEach(s=>{
+  s.dataset.cx='1';
+  const words=s.textContent.split(/(\s+)/);
+  s.replaceChildren(...words.map(w=>{if(w[0]==='#'&&w.length>1){const a=mk('span','cxht',w);a.dataset.tag=w;return a}return document.createTextNode(w)}));
+ });
+}
+const feed=document.getElementById('feed');
+if(feed){tagify(feed);new MutationObserver(()=>tagify(feed)).observe(feed,{childList:true,subtree:true})}
+document.addEventListener('click',e=>{
+ const a=e.target.closest&&e.target.closest('.cxht');if(!a)return;
+ e.stopImmediatePropagation();e.preventDefault();open(a.dataset.tag.toLowerCase());
+},true);
+}
+})();
