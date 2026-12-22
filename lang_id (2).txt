@@ -1,0 +1,14 @@
+/* CINOVA: adds Bahasa Indonesia to the language list (Settings > App Language).
+   Only the menus and buttons are translated (same as the other languages).
+   To undo: remove 'lang_id.txt' from loader.txt. */
+(()=>{
+if(window.__cxId)return;window.__cxId=1;
+try{
+ if(typeof LANGS==='undefined'||typeof D==='undefined')return;
+ if(!LANGS.some(l=>l[0]==='id'))LANGS.push(['id','Bahasa Indonesia','Indonesian']);
+ D.id=["Beranda","Film","Unggah","Notifikasi","Pesan","Profil","Pengaturan","Privasi","Bahasa Aplikasi","Pusat Bantuan","Dukungan","Tentang","Keluar","Edit profil","Ikuti","Mengikuti","Pesan","Blokir","Buka blokir","Pengikut","Mengikuti","Suka","Profil Saya","Buat Akun Baru","Kebijakan","Hubungi Pemilik","Pilih bahasa","Simpan"];
+ /* if the phone language is Indonesian and the user never chose a language, use it */
+ let saved=null;try{saved=localStorage.getItem('cinova-lang')}catch(e){}
+ if(!saved&&/^id\b/i.test(navigator.language||'')&&typeof applyLang==='function'){lang='id';applyLang()}
+}catch(e){}
+})();
